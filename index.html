@@ -37,7 +37,6 @@
         }
     </script>
     <style>
-        /* Custom scrollbar untuk tabel data agar terlihat bersih */
         ::-webkit-scrollbar {
             width: 8px;
             height: 8px;
@@ -53,14 +52,40 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
+        .presentation-active #uploadSection,
+        .presentation-active footer,
+        .presentation-active header {
+            display: none !important;
+        }
+        .presentation-active main {
+            max-width: 1400px;
+            padding-top: 1.5rem;
+        }
         @media print {
             .no-print { display: none !important; }
             .print-only { display: block !important; }
-            body { background: white !important; }
+            body { background: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .print-break-inside-avoid { break-inside: avoid; }
         }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Bar Keluar Mode Presentasi -->
+    <div id="presentationExitBar" class="hidden sticky top-0 z-40 bg-slate-900/95 backdrop-blur text-white px-4 sm:px-6 py-2.5 flex items-center justify-between shadow-md no-print">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Mode Presentasi Aktif — Tampilan Laporan Bersih</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="window.print()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-print"></i> Cetak / PDF
+            </button>
+            <button onclick="togglePresentationMode()" class="px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-600 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-compress"></i> Keluar Presentasi
+            </button>
+        </div>
+    </div>
 
     <!-- Navbar / Header -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
@@ -71,7 +96,7 @@
                 </div>
                 <div>
                     <h1 class="text-lg font-bold text-slate-900 leading-tight">OrderProcessor <span class="text-emerald-600">Pro</span></h1>
-                    <p class="text-xs text-slate-500">Otomasi Laporan Pesanan, Bundling & Konversi Dus</p>
+                    <p class="text-xs text-slate-500">Otomasi Laporan Pesanan, Bundling &amp; Konversi Dus</p>
                 </div>
             </div>
             
@@ -88,7 +113,7 @@
         </div>
     </header>
 
-    <!-- Notifikasi Toast / Message Box (Pengganti alert) -->
+    <!-- Notifikasi Toast -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-md w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- Main Container -->
@@ -97,17 +122,26 @@
         <!-- Upload Section -->
         <section id="uploadSection" class="mb-8 no-print">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
-                <div class="max-w-3xl mx-auto text-center">
-                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">Unggah File Laporan Pesanan (Excel / CSV)</h2>
+                <div class="max-w-4xl mx-auto text-center">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold mb-3">
+                        <i class="fa-solid fa-layer-group"></i> Mendukung Multi-Upload File Shopee All Order Sekaligus
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">Unggah Satu atau Banyak File Laporan Pesanan (Excel / CSV)</h2>
                     <p class="text-sm text-slate-500 mb-6">
-                        Sistem otomatis memecah paket bundel, mengonversi satuan dus ke pcs, dan memisahkan laporan ke dalam sheet berdasarkan <span class="font-semibold text-emerald-700">Waktu Pengiriman</span> (tanggal barang keluar), sesuai pengaturan status <span class="font-semibold text-rose-600">Batal</span> & <span class="font-semibold text-amber-600">Belum Bayar</span>.
+                        Pilih beberapa file <strong>Order.all.*.xlsx</strong> sekaligus untuk digabungkan otomatis. Sistem memecah bundel, mengonversi satuan dus ke pcs, menyaring status <span class="font-semibold text-rose-600">Batal</span> &amp; <span class="font-semibold text-amber-600">Belum Bayar</span>, lalu menyusun laporan siap presentasi berdasarkan <span class="font-semibold text-emerald-700">Waktu Pengiriman</span>.
                     </p>
 
-                    <!-- Opsi Penanganan Status Batal & Belum Bayar -->
-                    <div class="mb-6 p-4 bg-slate-50 border border-slate-200 rounded-xl text-left">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2.5">
-                            <i class="fa-solid fa-filter text-emerald-600 mr-1"></i> Penanganan Status Batal & Belum Bayar
-                        </label>
+                    <!-- Opsi Penanganan Status & Deduplikasi Lintas File -->
+                    <div class="mb-6 p-4 bg-slate-50 border border-slate-200 rounded-xl text-left space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                                <i class="fa-solid fa-filter text-emerald-600 mr-1"></i> Penanganan Status Batal &amp; Belum Bayar
+                            </label>
+                            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-slate-200 hover:border-emerald-400 transition">
+                                <input type="checkbox" id="dedupeCrossFile" checked onchange="onStatusModeChange()" class="rounded text-emerald-600 focus:ring-emerald-500">
+                                <span>Cegah Duplikasi Pesanan Lintas File</span>
+                            </label>
+                        </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <label class="flex items-start gap-2.5 p-3 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-emerald-400 transition">
                                 <input type="radio" name="ignoredStatusMode" id="modeRemove" value="remove" checked onchange="onStatusModeChange()" class="mt-0.5 text-emerald-600 focus:ring-emerald-500">
@@ -120,43 +154,51 @@
                                 <input type="radio" name="ignoredStatusMode" id="modeSeparate" value="separate" onchange="onStatusModeChange()" class="mt-0.5 text-emerald-600 focus:ring-emerald-500">
                                 <div>
                                     <span class="block text-xs sm:text-sm font-semibold text-slate-800">Pisahkan ke Sheet Terpisah</span>
-                                    <span class="block text-[11px] text-slate-500">Dimasukkan ke tab & sheet khusus <strong>Batal &amp; Belum Bayar</strong>.</span>
+                                    <span class="block text-[11px] text-slate-500">Dimasukkan ke tab &amp; sheet khusus <strong>Batal &amp; Belum Bayar</strong>.</span>
                                 </div>
                             </label>
                         </div>
                     </div>
 
-                    <!-- Dropzone -->
+                    <!-- Dropzone Multi-File -->
                     <div id="dropZone" class="relative border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 hover:bg-emerald-50/30 rounded-2xl p-8 sm:p-10 transition-all cursor-pointer group">
-                        <input type="file" id="fileInput" accept=".xlsx, .xls, .csv" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                        <input type="file" id="fileInput" accept=".xlsx, .xls, .csv" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                         <div class="flex flex-col items-center justify-center space-y-3">
                             <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform">
                                 <i class="fa-solid fa-cloud-arrow-up text-2xl"></i>
                             </div>
                             <div class="text-sm sm:text-base font-semibold text-slate-700">
-                                Klik untuk memilih file atau tarik & lepaskan file Excel ke sini
+                                Klik untuk memilih 1 atau banyak file sekaligus, atau tarik &amp; lepaskan ke sini
                             </div>
-                            <p class="text-xs text-slate-400">Mendukung format .XLSX, .XLS, dan .CSV (Contoh: Order.all.20261130_20261202.xlsx)</p>
+                            <p class="text-xs text-slate-400">Mendukung multi-file .XLSX, .XLS, dan .CSV (Contoh: Order.all.20261001.xlsx + Order.all.20261101.xlsx)</p>
                         </div>
                     </div>
 
-                    <!-- Indikator File Terpilih -->
-                    <div id="fileInfoBar" class="hidden mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-left">
-                        <div class="flex items-center space-x-3 overflow-hidden">
-                            <i class="fa-solid fa-file-circle-check text-emerald-600 text-xl flex-shrink-0"></i>
-                            <div class="truncate">
-                                <p id="fileNameDisplay" class="text-sm font-semibold text-slate-800 truncate">filename.xlsx</p>
-                                <p id="fileStatsDisplay" class="text-xs text-slate-500">Memproses data...</p>
+                    <!-- Panel Daftar File Terunggah -->
+                    <div id="fileInfoBar" class="hidden mt-4 p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl text-left space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center space-x-3 overflow-hidden">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center flex-shrink-0">
+                                    <i class="fa-solid fa-file-circle-check text-lg"></i>
+                                </div>
+                                <div class="truncate">
+                                    <p id="fileNameDisplay" class="text-sm font-bold text-slate-900 truncate">0 File Digabungkan</p>
+                                    <p id="fileStatsDisplay" class="text-xs text-slate-600">Memproses data...</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+                                <button onclick="triggerAddMoreFiles()" class="text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                                    <i class="fa-solid fa-plus"></i> Tambah File
+                                </button>
+                                <button onclick="reprocessCurrentData()" id="reprocessBtn" class="hidden text-xs font-medium text-emerald-800 hover:text-emerald-950 px-3 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 transition">
+                                    <i class="fa-solid fa-rotate mr-1"></i> Proses Ulang
+                                </button>
+                                <button onclick="resetApp()" class="text-xs font-medium text-rose-600 hover:text-rose-800 px-3 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 transition">
+                                    Hapus Semua
+                                </button>
                             </div>
                         </div>
-                        <div class="flex items-center gap-2 flex-shrink-0">
-                            <button onclick="reprocessCurrentData()" id="reprocessBtn" class="hidden text-xs font-medium text-emerald-700 hover:text-emerald-900 px-3 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 transition">
-                                <i class="fa-solid fa-rotate mr-1"></i> Proses Ulang
-                            </button>
-                            <button onclick="resetApp()" class="text-xs font-medium text-rose-600 hover:text-rose-800 px-3 py-1.5 rounded-lg hover:bg-rose-50 transition">
-                                Ganti File
-                            </button>
-                        </div>
+                        <div id="uploadedFilesList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1"></div>
                     </div>
 
                     <!-- Panel Diagnostik Kolom Terdeteksi -->
@@ -171,116 +213,178 @@
             </div>
         </section>
 
-        <!-- Dashboard & Report Section (Tersembunyi sebelum file diproses) -->
+        <!-- Dashboard & Report Section -->
         <div id="reportContainer" class="hidden space-y-8">
             
-            <!-- Action Bar Presentasi & Ekspor -->
-            <div class="bg-gradient-to-r from-slate-900 to-slate-800 rounded-2xl p-5 sm:p-6 text-white shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4 no-print">
-                <div>
-                    <div class="flex items-center gap-2 mb-1">
-                        <span class="px-2.5 py-0.5 text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full">Laporan Siap Presentasi</span>
-                        <span id="dateRangeBadge" class="text-xs text-slate-300"></span>
+            <!-- Executive Presentation Header Banner -->
+            <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 rounded-2xl p-6 sm:p-7 text-white shadow-xl border border-slate-700/60 print-break-inside-avoid">
+                <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+                    <div class="space-y-1.5 w-full lg:w-auto">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 rounded-full">
+                                <i class="fa-solid fa-chart-line mr-1"></i> Laporan Eksekutif Siap Presentasi
+                            </span>
+                            <span id="dateRangeBadge" class="px-2.5 py-0.5 text-xs font-medium bg-white/10 text-slate-200 rounded-full"></span>
+                            <span id="fileCountHeaderBadge" class="px-2.5 py-0.5 text-xs font-medium bg-white/10 text-emerald-200 rounded-full"></span>
+                        </div>
+                        <div class="flex items-center gap-2 group">
+                            <input type="text" id="reportTitleInput" value="Laporan Analisis Barang Keluar & Rekapitulasi Order Shopee" class="bg-transparent text-xl sm:text-2xl font-extrabold text-white tracking-tight focus:outline-none focus:bg-white/10 rounded-lg px-1.5 -ml-1.5 py-0.5 w-full lg:w-[540px] border border-transparent hover:border-white/20 focus:border-emerald-400 transition" title="Klik untuk mengubah judul laporan sebelum presentasi atau cetak PDF">
+                            <i class="fa-solid fa-pen text-xs text-slate-400 opacity-60 group-hover:opacity-100 no-print"></i>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300 flex flex-wrap items-center gap-x-4 gap-y-1">
+                            <span><i class="fa-regular fa-calendar-check text-emerald-400 mr-1"></i> Dibuat: <strong id="reportGeneratedAt" class="text-white">-</strong></span>
+                            <span><i class="fa-solid fa-wand-magic-sparkles text-emerald-400 mr-1"></i> Bundel &amp; Konversi Dus telah dinormalisasi ke satuan Pcs</span>
+                        </p>
                     </div>
-                    <h3 class="text-lg sm:text-xl font-bold">Ringkasan Eksekutif & Rekapitulasi Barang</h3>
-                    <p class="text-xs sm:text-sm text-slate-300">Seluruh bundel dan konversi dus telah disesuaikan secara otomatis.</p>
-                </div>
-                <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
-                    <button onclick="copySummaryToClipboard()" class="flex-1 md:flex-none justify-center px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium rounded-xl transition flex items-center gap-2">
-                        <i class="fa-regular fa-copy"></i>
-                        <span>Salin Ringkasan</span>
-                    </button>
-                    <button onclick="window.print()" class="flex-1 md:flex-none justify-center px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium rounded-xl transition flex items-center gap-2">
-                        <i class="fa-solid fa-print"></i>
-                        <span>Cetak / PDF</span>
-                    </button>
-                    <button onclick="exportMultiSheetExcel()" class="flex-1 md:flex-none justify-center px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold rounded-xl shadow-md shadow-emerald-900/30 transition flex items-center gap-2">
-                        <i class="fa-solid fa-download"></i>
-                        <span>Unduh Excel (Multi-Sheet)</span>
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto no-print">
+                        <button onclick="togglePresentationMode()" class="flex-1 sm:flex-none justify-center px-3.5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-sm font-semibold rounded-xl transition flex items-center gap-2">
+                            <i class="fa-solid fa-expand"></i>
+                            <span>Mode Presentasi</span>
+                        </button>
+                        <button onclick="copySummaryToClipboard()" class="flex-1 sm:flex-none justify-center px-3.5 py-2.5 bg-slate-700/80 hover:bg-slate-600 text-white text-xs sm:text-sm font-medium rounded-xl transition flex items-center gap-2">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Salin Ringkasan</span>
+                        </button>
+                        <button onclick="window.print()" class="flex-1 sm:flex-none justify-center px-3.5 py-2.5 bg-slate-700/80 hover:bg-slate-600 text-white text-xs sm:text-sm font-medium rounded-xl transition flex items-center gap-2">
+                            <i class="fa-solid fa-print"></i>
+                            <span>Cetak / PDF</span>
+                        </button>
+                        <button onclick="exportMultiSheetExcel()" class="w-full sm:w-auto justify-center px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/40 transition flex items-center gap-2">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Unduh Excel (Multi-Sheet)</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
             <!-- KPI Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 print-break-inside-avoid">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
                     <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pesanan Valid</span>
-                        <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Pesanan Valid</span>
+                        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                             <i class="fa-solid fa-receipt"></i>
                         </div>
                     </div>
                     <div class="text-2xl sm:text-3xl font-extrabold text-slate-900" id="kpiValidOrders">0</div>
-                    <p class="text-xs text-slate-500 mt-1">Nomor pesanan unik diproses</p>
+                    <p class="text-xs text-slate-500 mt-1" id="kpiAvgQtyPerOrder">Rata-rata 0 pcs / pesanan</p>
                 </div>
 
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
                     <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Kuantitas (Qty)</span>
-                        <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Kuantitas (Qty)</span>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                             <i class="fa-solid fa-boxes-stacked"></i>
                         </div>
                     </div>
                     <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600" id="kpiTotalQty">0</div>
-                    <p class="text-xs text-slate-500 mt-1">Total pcs setelah pemecahan & konversi</p>
+                    <p class="text-xs text-slate-500 mt-1" id="kpiAvgQtyPerDay">Rata-rata 0 pcs / hari aktif</p>
                 </div>
 
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
                     <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Item Dikonversi / Dipecah</span>
-                        <div class="w-9 h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Produk Terlaris #1</span>
+                        <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                    </div>
+                    <div class="text-base sm:text-lg font-extrabold text-slate-900 truncate" id="kpiTopProductName" title="-">-</div>
+                    <p class="text-xs text-emerald-700 font-semibold mt-1" id="kpiTopProductMeta">0 pcs (0% kontribusi)</p>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Olahan &amp; Filter Data</span>
+                        <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
                             <i class="fa-solid fa-wand-magic-sparkles"></i>
                         </div>
                     </div>
-                    <div class="text-2xl sm:text-3xl font-extrabold text-purple-600" id="kpiTransformedRows">0</div>
-                    <p class="text-xs text-slate-500 mt-1">Baris bundel & dus yang disesuaikan</p>
-                </div>
-
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                    <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Data Batal / Belum Bayar</span>
-                        <div class="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
-                            <i class="fa-solid fa-filter-circle-xmark"></i>
-                        </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-2xl sm:text-3xl font-extrabold text-purple-600" id="kpiTransformedRows">0</span>
+                        <span class="text-xs font-medium text-slate-500">dikonversi</span>
+                        <span class="text-slate-300">|</span>
+                        <span class="text-lg font-bold text-rose-600" id="kpiIgnoredRows">0</span>
+                        <span class="text-xs font-medium text-slate-500">batal</span>
                     </div>
-                    <div class="text-2xl sm:text-3xl font-extrabold text-rose-600" id="kpiIgnoredRows">0</div>
                     <p class="text-xs text-slate-500 mt-1" id="kpiIgnoredSubtext">Dihilangkan dari laporan utama</p>
                 </div>
             </div>
 
-            <!-- Charts & Rekapitulasi Produk Keseluruhan -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- Grafik Distribusi Produk -->
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm lg:col-span-1 flex flex-col">
-                    <h4 class="text-base font-bold text-slate-900 mb-1">Proporsi Qty per Waktu Pengiriman</h4>
-                    <p class="text-xs text-slate-500 mb-4">Perbandingan volume barang keluar harian</p>
-                    <div class="relative flex-grow min-h-[240px] flex items-center justify-center">
+            <!-- Visualisasi Presentasi: Grafik Harian & Top 10 Produk -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 print-break-inside-avoid">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h4 class="text-base font-bold text-slate-900">Tren Volume Barang Keluar Harian</h4>
+                            <p class="text-xs text-slate-500">Total kuantitas (pcs) per tanggal pengiriman</p>
+                        </div>
+                        <span id="peakDayBadge" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[11px] font-semibold rounded-lg"></span>
+                    </div>
+                    <div class="relative flex-grow min-h-[260px] flex items-center justify-center">
                         <canvas id="dailyChart"></canvas>
                     </div>
                 </div>
 
-                <!-- Tabel Rekapitulasi Total per Nama Barang -->
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2 flex flex-col">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
                         <div>
-                            <h4 class="text-base font-bold text-slate-900">Rekapitulasi Total per Nama Barang</h4>
-                            <p class="text-xs text-slate-500">Akumulasi kuantitas bersih dari seluruh tanggal aktif</p>
+                            <h4 class="text-base font-bold text-slate-900">Top 10 Produk Terlaris</h4>
+                            <p class="text-xs text-slate-500">Peringkat produk dengan kontribusi volume tertinggi</p>
                         </div>
-                        <span id="uniqueProductBadge" class="px-3 py-1 bg-slate-100 text-slate-700 text-xs font-semibold rounded-full self-start sm:self-auto">0 Jenis Produk</span>
+                        <span class="px-2.5 py-1 bg-amber-50 text-amber-700 text-[11px] font-semibold rounded-lg">Satuan Pcs</span>
                     </div>
-                    <div class="overflow-x-auto max-h-[300px] border border-slate-100 rounded-xl">
-                        <table class="w-full text-left border-collapse">
-                            <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200">
-                                <tr>
-                                    <th class="py-3 px-4 text-xs font-bold text-slate-600 uppercase">No</th>
-                                    <th class="py-3 px-4 text-xs font-bold text-slate-600 uppercase">Nama Barang (Final)</th>
-                                    <th class="py-3 px-4 text-xs font-bold text-slate-600 uppercase text-right">Total Qty (Pcs)</th>
-                                </tr>
-                            </thead>
-                            <tbody id="summaryProductTableBody" class="divide-y divide-slate-100 text-sm">
-                                <!-- Diisi secara dinamis -->
-                            </tbody>
-                        </table>
+                    <div class="relative flex-grow min-h-[260px] flex items-center justify-center">
+                        <canvas id="topProductsChart"></canvas>
                     </div>
+                </div>
+            </div>
+
+            <!-- Ringkasan Kontribusi Per File Sumber -->
+            <div id="fileContributionSection" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print-break-inside-avoid">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h4 class="text-base font-bold text-slate-900">Ringkasan Sumber File Gabungan</h4>
+                        <p class="text-xs text-slate-500">Distribusi data dari setiap file All Order Shopee yang diunggah</p>
+                    </div>
+                    <span id="dedupeSummaryBadge" class="hidden px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded-full"></span>
+                </div>
+                <div class="overflow-x-auto border border-slate-100 rounded-xl">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead class="bg-slate-50 border-b border-slate-200">
+                            <tr>
+                                <th class="py-2.5 px-4 font-bold text-slate-600 uppercase text-xs">No</th>
+                                <th class="py-2.5 px-4 font-bold text-slate-600 uppercase text-xs">Nama File Sumber</th>
+                                <th class="py-2.5 px-4 font-bold text-slate-600 uppercase text-xs text-right">Baris Mentah</th>
+                                <th class="py-2.5 px-4 font-bold text-slate-600 uppercase text-xs text-right">Baris Valid (Final)</th>
+                                <th class="py-2.5 px-4 font-bold text-slate-600 uppercase text-xs text-right">Total Qty (Pcs)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fileContributionTableBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tabel Rekapitulasi Total per Nama Barang -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col print-break-inside-avoid">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h4 class="text-base sm:text-lg font-bold text-slate-900">Rekapitulasi Total per Nama Barang</h4>
+                        <p class="text-xs text-slate-500">Akumulasi kuantitas bersih beserta persentase kontribusi. Klik baris produk untuk audit asal-usul qty.</p>
+                    </div>
+                    <span id="uniqueProductBadge" class="px-3 py-1 bg-slate-100 text-slate-700 text-xs font-semibold rounded-full self-start sm:self-auto">0 Jenis Produk</span>
+                </div>
+                <div class="overflow-x-auto max-h-[420px] border border-slate-100 rounded-xl">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200">
+                            <tr>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-600 uppercase w-14">No</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-600 uppercase">Nama Barang (Final)</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-600 uppercase text-right w-32">Total Qty (Pcs)</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-600 uppercase text-right w-40">Kontribusi (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="summaryProductTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
                 </div>
             </div>
 
@@ -293,12 +397,10 @@
                     </div>
                     
                     <div class="flex flex-wrap items-center gap-2 no-print">
-                        <!-- Tombol Tambah Baris Manual -->
                         <button onclick="openAddRowModal()" class="px-3 py-2 text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition flex items-center gap-1.5">
                             <i class="fa-solid fa-plus"></i>
                             <span>Tambah Baris</span>
                         </button>
-                        <!-- Pencarian Cepat -->
                         <div class="relative w-full sm:w-64">
                             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                             <input type="text" id="searchInput" onkeyup="renderActiveDateTable()" placeholder="Cari No. Pesanan / Barang..." class="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
@@ -306,12 +408,10 @@
                     </div>
                 </div>
 
-                <!-- Tab Navigasi Tanggal (Mewakili Sheet Excel) -->
-                <div class="bg-slate-50 px-6 pt-3 border-b border-slate-200 flex items-center space-x-2 overflow-x-auto no-print" id="dateTabsContainer">
-                    <!-- Tab tanggal di-generate oleh JS -->
-                </div>
+                <!-- Tab Navigasi Tanggal -->
+                <div class="bg-slate-50 px-6 pt-3 border-b border-slate-200 flex items-center space-x-2 overflow-x-auto no-print" id="dateTabsContainer"></div>
 
-                <!-- Info Sheet Aktif & Ringkasan Harian -->
+                <!-- Info Sheet Aktif -->
                 <div id="activeSheetHeader" class="px-6 py-4 bg-emerald-50/50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
                     <div class="flex items-center gap-3">
                         <span class="px-3 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg shadow-sm" id="activeSheetNameBadge">Sheet: -</span>
@@ -335,9 +435,7 @@
                                 <th class="py-3.5 px-6 text-xs font-bold text-slate-600 uppercase text-center no-print w-24">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody id="detailTableBody" class="divide-y divide-slate-100 text-sm">
-                            <!-- Diisi secara dinamis -->
-                        </tbody>
+                        <tbody id="detailTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
                     </table>
                 </div>
             </div>
@@ -353,12 +451,12 @@
         </div>
     </footer>
 
-    <!-- Modal Kelola Aturan Konversi & Pemecahan Bundel (Interaktif & Dinamis) -->
+    <!-- Modal Kelola Aturan Konversi & Pemecahan Bundel -->
     <div id="rulesModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
             <div class="p-6 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                 <div>
-                    <h3 class="text-lg font-bold text-slate-900">Manajemen Aturan Pemecahan Bundel & Konversi Dus</h3>
+                    <h3 class="text-lg font-bold text-slate-900">Manajemen Aturan Pemecahan Bundel &amp; Konversi Dus</h3>
                     <p class="text-xs text-slate-500">Anda dapat menambah, mengubah, atau menghapus aturan konversi. Perubahan tersimpan otomatis di browser.</p>
                 </div>
                 <button onclick="closeRulesModal()" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center">
@@ -367,11 +465,10 @@
             </div>
             
             <div class="p-6 overflow-y-auto space-y-6 text-sm">
-                <!-- Aturan 1: Filter Status -->
                 <div class="p-4 bg-rose-50 border border-rose-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h4 class="font-bold text-rose-800 flex items-center gap-2">
-                            <i class="fa-solid fa-ban"></i> Penanganan Status Pesanan (Batal & Belum Bayar)
+                            <i class="fa-solid fa-ban"></i> Penanganan Status Pesanan (Batal &amp; Belum Bayar)
                         </h4>
                         <p class="text-rose-700 text-xs mt-0.5">
                             Baris berstatus <strong>"Batal"</strong> atau <strong>"Belum Bayar"</strong> dapat <strong>dihilangkan dari laporan</strong> atau <strong>dipisahkan ke sheet tersendiri</strong> sesuai pilihan pada panel unggah.
@@ -380,7 +477,6 @@
                     <span class="px-2.5 py-1 bg-rose-100 text-rose-800 text-xs font-bold rounded-lg self-start sm:self-center">Dapat Diatur</span>
                 </div>
 
-                <!-- Aturan 1B: Perkalian Variasi Produk -->
                 <div class="p-4 bg-blue-50 border border-blue-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h4 class="font-bold text-blue-800 flex items-center gap-2">
@@ -393,7 +489,7 @@
                     <span class="px-2.5 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-lg self-start sm:self-center">Aktif Permanen</span>
                 </div>
 
-                <!-- Aturan 2: Pemecahan Bundel -->
+                <!-- Aturan Pemecahan Bundel -->
                 <div>
                     <div class="flex items-center justify-between mb-2">
                         <h4 class="font-bold text-slate-800 flex items-center gap-2">
@@ -413,14 +509,12 @@
                                     <th class="p-3 font-bold text-slate-700 text-center w-16">Hapus</th>
                                 </tr>
                             </thead>
-                            <tbody id="bundleRulesTableBody" class="divide-y divide-slate-200">
-                                <!-- Diisi secara dinamis -->
-                            </tbody>
+                            <tbody id="bundleRulesTableBody" class="divide-y divide-slate-200"></tbody>
                         </table>
                     </div>
                 </div>
 
-                <!-- Aturan 3: Konversi Dus ke Pcs (Bisa Tambah & Hapus) -->
+                <!-- Aturan Konversi Dus ke Pcs -->
                 <div>
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                         <h4 class="font-bold text-slate-800 flex items-center gap-2">
@@ -431,7 +525,6 @@
                         </button>
                     </div>
 
-                    <!-- Form Tambah Aturan Konversi Baru -->
                     <form onsubmit="addConversionRule(event)" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 mb-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                         <div class="sm:col-span-5">
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Barang Awal (Dus)</label>
@@ -462,22 +555,20 @@
                                     <th class="p-3 font-bold text-slate-700 text-center w-16">Hapus</th>
                                 </tr>
                             </thead>
-                            <tbody id="conversionRulesTableBody" class="divide-y divide-slate-200">
-                                <!-- Diisi secara dinamis -->
-                            </tbody>
+                            <tbody id="conversionRulesTableBody" class="divide-y divide-slate-200"></tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
             <div class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
-                <span class="text-xs text-slate-500">Jika file sudah diunggah, klik "Simpan & Terapkan Ulang" untuk memperbarui laporan.</span>
+                <span class="text-xs text-slate-500">Jika file sudah diunggah, klik "Simpan &amp; Terapkan Ulang" untuk memperbarui laporan.</span>
                 <div class="flex gap-2">
                     <button onclick="closeRulesModal()" class="px-4 py-2 bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold rounded-xl hover:bg-slate-300 transition">
                         Tutup
                     </button>
                     <button onclick="applyRulesAndClose()" class="px-5 py-2 bg-emerald-600 text-white text-xs sm:text-sm font-semibold rounded-xl hover:bg-emerald-700 transition">
-                        Simpan & Terapkan Ulang
+                        Simpan &amp; Terapkan Ulang
                     </button>
                 </div>
             </div>
@@ -561,7 +652,10 @@
         // ============================================================================
         // 1. DEFINISI ATURAN BISNIS DEFAULT & PENYIMPANAN LOKAL (LOCALSTORAGE)
         // ============================================================================
-        
+
+        const STORAGE_KEY_CONVERSION = 'orderProcessor_conversionRules_v3';
+        const STORAGE_KEY_BUNDLE = 'orderProcessor_bundleRules_v3';
+
         function normalizeText(str) {
             if (!str) return '';
             return String(str).toLowerCase().replace(/\s+/g, ' ').trim();
@@ -570,6 +664,16 @@
         function normalizeCompact(str) {
             if (!str) return '';
             return String(str).toLowerCase().replace(/[^a-z0-9]/g, '');
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
         const DEFAULT_BUNDLE_RULES = [
@@ -594,182 +698,83 @@
         ];
 
         const DEFAULT_CONVERSION_RULES = [
-            {
-                rawMatch: "Kurma Akram Snack Pack isi 3 (1 dus/100pcs)",
-                newName: "Kurma Akram Whole Dates Snack Pack isi 3",
-                multiplier: 100
-            },
-            {
-                rawMatch: "Akram Kurma Tangkai Tunisia 500 g - (1 dus)",
-                newName: "Akram Kurma Tangkai Tunisia 500 g",
-                multiplier: 12
-            },
-            {
-                rawMatch: "Akram - Kurma Bam Mazafati Premium Organic High Quality 550g x 12 (1 dus)",
-                newName: "Akram - Kurma Bam Mazafati Premium Organic High Quality 550g",
-                multiplier: 12
-            },
-            {
-                rawMatch: "Kurma Akram Bam Mazafati 550g x 12 (1 dus)",
-                newName: "Kurma Akram Bam Mazafati 550g",
-                multiplier: 12
-            },
-            {
-                rawMatch: "Kacang Arab Roasted Gram 10 kg matang (1 dus)",
-                newName: "Kacang Arab Roasted Gram 10 kg matang (1 dus)",
-                multiplier: 10
-            },
-            {
-                rawMatch: "Kurma Date Crown Khenaizi 500 gr BOX - 1 Dus",
-                newName: "Kurma Date Crown Khenaizi 500 gr BOX",
-                multiplier: 20
-            },
-            {
-                rawMatch: "Kurma Khalas Date Crown 250g Pouch - 1 Dus (isi 20)",
-                newName: "Kurma Khalas Date Crown 250 g Pouch",
-                multiplier: 20
-            },
-            {
-                rawMatch: "Kurma Date Crown Lulu 250 g - 1 Dus (isi 20 pcs)",
-                newName: "Kurma Lulu Date Crown 250g",
-                multiplier: 20
-            },
-            {
-                rawMatch: "Kurma Date Crown Lulu 500 gr BOX - 1 Dus",
-                newName: "Kurma Date Crown Lulu 500 gr BOX",
-                multiplier: 20
-            },
-            {
-                rawMatch: "Kurma Tangkai Tunisia Palm Frutt 250 gr - 1 dus",
-                newName: "Kurma Tangkai Tunisia Palm Frutt 250 gr",
-                multiplier: 12
-            },
-            {
-                rawMatch: "Kurma Date Crown Khalas Thermo 1 kg - 1 Dus",
-                newName: "Kurma Date Crown Khalas Thermo 1 kg",
-                multiplier: 12
-            },
-            {
-                rawMatch: "Kurma Date Crown Khalas Thermo 250 gr - 1 Dus (isi 40 pcs)",
-                newName: "Date Crown Kurma Khalas (250g) dari UAE in Thermo Pack",
-                multiplier: 40
-            },
-            {
-                rawMatch: "Kurma Date Crown Khenaizi 250 gr - 1 Dus (isi 20 pcs)",
-                newName: "Date Crown Kurma Khenaizi (250g) dari UAE in Pouch",
-                multiplier: 20
-            },
-            {
-                rawMatch: "Kurma Date Crown Khalas 1 kg TB - 1 Dus (isi 10 pcs)",
-                newName: "Kurma Date Crown Khalas 1 kg TB",
-                multiplier: 10
-            },
-            {
-                rawMatch: "Kurma Date Crown Khalas Thermo 500 gr - 1 Dus (isi 16 pcs)",
-                newName: "Kurma Date Crown Khalas Thermo 500 gr",
-                multiplier: 16
-            },
-            {
-                rawMatch: "Kurma Date Crown Khalas Thermo 1 kg - 1 Dus (isi 12 pcs)",
-                newName: "Kurma Date Crown Khalas Thermo 1 kg",
-                multiplier: 12
-            },
-            {
-                rawMatch: "Kurma Date Crown Lulu 1 kg - 1 Dus (isi 10 pcs)",
-                newName: "Date Crown Kurma Lulu (1kg) dari UAE in Box",
-                multiplier: 10
-            },
-            {
-                rawMatch: "Kurma Date Crown Premium Emirates 500 gr - 1 Dus (isi 14 pcs)",
-                newName: "Kurma Date Crown Premium Emirates 500gr",
-                multiplier: 14
-            },
-            {
-                rawMatch: "Kurma Date Crown Lulu 500 gr POUCH - 1 Dus",
-                newName: "Date Crown Kurma Lulu (500g) dari UAE in Pouch",
-                multiplier: 16
-            },
-            {
-                rawMatch: "Kurma Date Crown Khenaizi 1 kg - 1 Dus (isi 10 pcs)",
-                newName: "Date Crown Kurma Khenaizi (1kg) dari UAE in Box",
-                multiplier: 10
-            },
-            {
-                rawMatch: "Kurma Date Crown Khalas 1 kg - 1 Dus (isi 10 pcs)",
-                newName: "Date Crown Kurma Khalas (1kg) dari UAE in Box",
-                multiplier: 10
-            },
-            {
-                rawMatch: "Kurma Date Crown Khenaizi 500 gr - 1 Dus (isi 14 pcs)",
-                newName: "Date Crown Kurma Khenaizi (500g) dari UAE in Pouch",
-                multiplier: 14
-            }
+            { rawMatch: "Kurma Akram Snack Pack isi 3 (1 dus/100pcs)", newName: "Kurma Akram Whole Dates Snack Pack isi 3", multiplier: 100 },
+            { rawMatch: "Akram Kurma Tangkai Tunisia 500 g - (1 dus)", newName: "Akram Kurma Tangkai Tunisia 500 g", multiplier: 12 },
+            { rawMatch: "Akram - Kurma Bam Mazafati Premium Organic High Quality 550g x 12 (1 dus)", newName: "Akram - Kurma Bam Mazafati Premium Organic High Quality 550g", multiplier: 12 },
+            { rawMatch: "Kurma Akram Bam Mazafati 550g x 12 (1 dus)", newName: "Kurma Akram Bam Mazafati 550g", multiplier: 12 },
+            { rawMatch: "Kacang Arab Roasted Gram 10 kg matang (1 dus)", newName: "Kacang Arab Roasted Gram 10 kg matang (1 dus)", multiplier: 10 },
+            { rawMatch: "Kurma Date Crown Khenaizi 500 gr BOX - 1 Dus", newName: "Kurma Date Crown Khenaizi 500 gr BOX", multiplier: 20 },
+            { rawMatch: "Kurma Khalas Date Crown 250g Pouch - 1 Dus (isi 20)", newName: "Kurma Khalas Date Crown 250 g Pouch", multiplier: 20 },
+            { rawMatch: "Kurma Date Crown Lulu 250 g - 1 Dus (isi 20 pcs)", newName: "Kurma Lulu Date Crown 250g", multiplier: 20 },
+            { rawMatch: "Kurma Date Crown Lulu 500 gr BOX - 1 Dus", newName: "Kurma Date Crown Lulu 500 gr BOX", multiplier: 20 },
+            { rawMatch: "Kurma Tangkai Tunisia Palm Frutt 250 gr - 1 dus", newName: "Kurma Tangkai Tunisia Palm Frutt 250 gr", multiplier: 12 },
+            { rawMatch: "Kurma Date Crown Khalas Thermo 1 kg - 1 Dus", newName: "Kurma Date Crown Khalas Thermo 1 kg", multiplier: 12 },
+            { rawMatch: "Kurma Date Crown Khalas Thermo 250 gr - 1 Dus (isi 40 pcs)", newName: "Date Crown Kurma Khalas (250g) dari UAE in Thermo Pack", multiplier: 40 },
+            { rawMatch: "Kurma Date Crown Khenaizi 250 gr - 1 Dus (isi 20 pcs)", newName: "Date Crown Kurma Khenaizi (250g) dari UAE in Pouch", multiplier: 20 },
+            { rawMatch: "Kurma Date Crown Khalas 1 kg TB - 1 Dus (isi 10 pcs)", newName: "Kurma Date Crown Khalas 1 kg TB", multiplier: 10 },
+            { rawMatch: "Kurma Date Crown Khalas Thermo 500 gr - 1 Dus (isi 16 pcs)", newName: "Kurma Date Crown Khalas Thermo 500 gr", multiplier: 16 },
+            { rawMatch: "Kurma Date Crown Khalas Thermo 1 kg - 1 Dus (isi 12 pcs)", newName: "Kurma Date Crown Khalas Thermo 1 kg", multiplier: 12 },
+            { rawMatch: "Kurma Date Crown Lulu 1 kg - 1 Dus (isi 10 pcs)", newName: "Date Crown Kurma Lulu (1kg) dari UAE in Box", multiplier: 10 },
+            { rawMatch: "Kurma Date Crown Premium Emirates 500 gr - 1 Dus (isi 14 pcs)", newName: "Kurma Date Crown Premium Emirates 500gr", multiplier: 14 },
+            { rawMatch: "Kurma Date Crown Lulu 500 gr POUCH - 1 Dus", newName: "Date Crown Kurma Lulu (500g) dari UAE in Pouch", multiplier: 16 },
+            { rawMatch: "Kurma Date Crown Khenaizi 1 kg - 1 Dus (isi 10 pcs)", newName: "Date Crown Kurma Khenaizi (1kg) dari UAE in Box", multiplier: 10 },
+            { rawMatch: "Kurma Date Crown Khalas 1 kg - 1 Dus (isi 10 pcs)", newName: "Date Crown Kurma Khalas (1kg) dari UAE in Box", multiplier: 10 },
+            { rawMatch: "Kurma Date Crown Khenaizi 500 gr - 1 Dus (isi 14 pcs)", newName: "Date Crown Kurma Khenaizi (500g) dari UAE in Pouch", multiplier: 14 }
         ];
 
         let bundleRules = JSON.parse(JSON.stringify(DEFAULT_BUNDLE_RULES));
-        let conversionRules = [];
+        let conversionRules = JSON.parse(JSON.stringify(DEFAULT_CONVERSION_RULES));
 
         // State aplikasi utama
+        let uploadedFiles = [];
         let rawUploadedRows = [];
         let detectedColumns = {};
         let currentFileName = '';
         let groupedByDate = {};
         let sortedDateKeys = [];
         let ignoredRows = [];
+        let dedupedRowCount = 0;
         let activeTabKey = '';
         let dailyChartInstance = null;
+        let topProductsChartInstance = null;
+        let isPresentationMode = false;
 
         function loadSavedRules() {
             try {
-                const savedBundles = localStorage.getItem('orderProcessor_bundleRules_v1');
-                if (savedBundles) {
-                    bundleRules = JSON.parse(savedBundles);
+                const savedConv = localStorage.getItem(STORAGE_KEY_CONVERSION);
+                if (savedConv) {
+                    const parsed = JSON.parse(savedConv);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        conversionRules = parsed;
+                    }
+                } else {
+                    conversionRules = JSON.parse(JSON.stringify(DEFAULT_CONVERSION_RULES));
+                    localStorage.setItem(STORAGE_KEY_CONVERSION, JSON.stringify(conversionRules));
+                }
+
+                const savedBundle = localStorage.getItem(STORAGE_KEY_BUNDLE);
+                if (savedBundle) {
+                    const parsedB = JSON.parse(savedBundle);
+                    if (Array.isArray(parsedB)) {
+                        bundleRules = parsedB;
+                    }
                 } else {
                     bundleRules = JSON.parse(JSON.stringify(DEFAULT_BUNDLE_RULES));
-                }
-            } catch (e) {
-                bundleRules = JSON.parse(JSON.stringify(DEFAULT_BUNDLE_RULES));
-            }
-
-            try {
-                const savedV3 = localStorage.getItem('orderProcessor_conversionRules_v3');
-                if (savedV3) {
-                    conversionRules = JSON.parse(savedV3);
-                    // Pastikan aturan bawaan terbaru selalu tersinkronisasi jika belum ada
-                    DEFAULT_CONVERSION_RULES.forEach(defRule => {
-                        const exists = conversionRules.some(r => normalizeCompact(r.rawMatch) === normalizeCompact(defRule.rawMatch));
-                        if (!exists) {
-                            conversionRules.push(JSON.parse(JSON.stringify(defRule)));
-                        }
-                    });
-                } else {
-                    // Mulai dari aturan bawaan terbaru (v3), lalu pertahankan aturan custom pengguna dari v2 jika ada
-                    conversionRules = JSON.parse(JSON.stringify(DEFAULT_CONVERSION_RULES));
-                    const savedV2 = localStorage.getItem('orderProcessor_conversionRules_v2');
-                    if (savedV2) {
-                        const oldRules = JSON.parse(savedV2);
-                        oldRules.forEach(oldRule => {
-                            const exists = conversionRules.some(r => normalizeCompact(r.rawMatch) === normalizeCompact(oldRule.rawMatch));
-                            if (!exists) {
-                                conversionRules.push(oldRule);
-                            }
-                        });
-                    }
-                    localStorage.setItem('orderProcessor_conversionRules_v3', JSON.stringify(conversionRules));
+                    localStorage.setItem(STORAGE_KEY_BUNDLE, JSON.stringify(bundleRules));
                 }
             } catch (e) {
                 conversionRules = JSON.parse(JSON.stringify(DEFAULT_CONVERSION_RULES));
+                bundleRules = JSON.parse(JSON.stringify(DEFAULT_BUNDLE_RULES));
             }
-
             updateRuleCountBadge();
         }
 
         function saveRulesToStorage() {
             try {
-                localStorage.setItem('orderProcessor_bundleRules_v1', JSON.stringify(bundleRules));
-                localStorage.setItem('orderProcessor_conversionRules_v3', JSON.stringify(conversionRules));
+                localStorage.setItem(STORAGE_KEY_CONVERSION, JSON.stringify(conversionRules));
+                localStorage.setItem(STORAGE_KEY_BUNDLE, JSON.stringify(bundleRules));
             } catch (e) {
-                console.warn('Gagal menyimpan aturan ke localStorage', e);
+                console.warn('Gagal menyimpan aturan ke localStorage:', e);
             }
             updateRuleCountBadge();
         }
@@ -777,23 +782,13 @@
         function updateRuleCountBadge() {
             const badge = document.getElementById('ruleCountBadge');
             if (badge) {
-                badge.textContent = bundleRules.length + conversionRules.length;
+                badge.textContent = (bundleRules.length + conversionRules.length).toString();
             }
         }
 
         // ============================================================================
-        // 2. UTILITAS UI, TOAST & ESCAPE HTML
+        // 2. UTILITAS TOAST, MODE STATUS & PRESENTASI
         // ============================================================================
-
-        function escapeHtml(text) {
-            if (text === null || text === undefined) return '';
-            return String(text)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
 
         function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
@@ -813,36 +808,48 @@
             };
 
             const toast = document.createElement('div');
-            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-            toast.innerHTML = `
-                <i class="fa-solid ${icons[type] || icons.info} text-base flex-shrink-0"></i>
-                <span class="flex-1">${escapeHtml(message)}</span>
-            `;
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+
             container.appendChild(toast);
-
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-
             setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
                 setTimeout(() => toast.remove(), 300);
             }, 3500);
         }
 
         function getIgnoredStatusMode() {
-            const sep = document.getElementById('modeSeparate');
-            return sep && sep.checked ? 'separate' : 'remove';
+            const checked = document.querySelector('input[name="ignoredStatusMode"]:checked');
+            return checked ? checked.value : 'remove';
         }
 
         function onStatusModeChange() {
-            if (rawUploadedRows.length > 0) {
-                reprocessCurrentData();
+            if (uploadedFiles.length > 0) {
+                combineAndProcessFiles();
             }
         }
 
+        function triggerAddMoreFiles() {
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput) {
+                fileInput.value = '';
+                fileInput.click();
+            }
+        }
+
+        function togglePresentationMode() {
+            isPresentationMode = !isPresentationMode;
+            document.body.classList.toggle('presentation-active', isPresentationMode);
+            const exitBar = document.getElementById('presentationExitBar');
+            if (exitBar) {
+                exitBar.classList.toggle('hidden', !isPresentationMode);
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
         // ============================================================================
-        // 3. PEMBACAAN FILE EXCEL / CSV & DETEKSI KOLOM
+        // 3. PEMBACAAN MULTI-FILE EXCEL / CSV & DETEKSI KOLOM
         // ============================================================================
 
         function setupUploadHandlers() {
@@ -852,7 +859,8 @@
 
             fileInput.addEventListener('change', (e) => {
                 if (e.target.files && e.target.files.length > 0) {
-                    handleFile(e.target.files[0]);
+                    handleFiles(e.target.files);
+                    e.target.value = '';
                 }
             });
 
@@ -869,106 +877,169 @@
                 e.preventDefault();
                 dropZone.classList.remove('border-emerald-500', 'bg-emerald-50/50');
                 if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                    handleFile(e.dataTransfer.files[0]);
+                    handleFiles(e.dataTransfer.files);
                 }
             });
         }
 
-        function handleFile(file) {
-            currentFileName = file.name;
-            const reader = new FileReader();
-
-            reader.onload = function (e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array', cellDates: false });
-                    const firstSheetName = workbook.SheetNames[0];
-                    const worksheet = workbook.Sheets[firstSheetName];
-                    const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
-
-                    if (!jsonRows || jsonRows.length === 0) {
-                        showToast('File kosong atau tidak memiliki baris data yang terbaca.', 'error');
-                        return;
+        function readSingleExcelFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array', cellDates: false });
+                        const firstSheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[firstSheetName];
+                        const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+                        resolve({
+                            id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+                            name: file.name,
+                            rows: jsonRows || [],
+                            mapping: detectColumnMapping(jsonRows || []),
+                            validRowCount: 0,
+                            totalQty: 0
+                        });
+                    } catch (err) {
+                        reject(new Error(`Gagal membaca "${file.name}"`));
                     }
+                };
+                reader.onerror = function () {
+                    reject(new Error(`Error I/O saat membaca "${file.name}"`));
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
 
-                    rawUploadedRows = jsonRows;
-                    processOrderRows(rawUploadedRows);
-                    showToast(`Berhasil memproses ${jsonRows.length} baris dari "${file.name}".`, 'success');
+        async function handleFiles(fileList) {
+            const filesArray = Array.from(fileList);
+            if (filesArray.length === 0) return;
+
+            let addedCount = 0;
+            let totalNewRows = 0;
+
+            for (const file of filesArray) {
+                try {
+                    const parsed = await readSingleExcelFile(file);
+                    if (parsed.rows.length === 0) {
+                        showToast(`File "${file.name}" kosong dan dilewati.`, 'warning');
+                        continue;
+                    }
+                    const existingIdx = uploadedFiles.findIndex(f => f.name === parsed.name);
+                    if (existingIdx >= 0) {
+                        uploadedFiles[existingIdx] = parsed;
+                    } else {
+                        uploadedFiles.push(parsed);
+                    }
+                    addedCount++;
+                    totalNewRows += parsed.rows.length;
                 } catch (err) {
                     console.error(err);
-                    showToast('Gagal membaca file Excel/CSV. Pastikan format file valid.', 'error');
+                    showToast(err.message || `Gagal memproses "${file.name}".`, 'error');
                 }
-            };
+            }
 
-            reader.onerror = function () {
-                showToast('Terjadi kesalahan saat membaca file.', 'error');
-            };
+            if (addedCount > 0) {
+                combineAndProcessFiles();
+                showToast(`Berhasil memuat ${addedCount} file (${totalNewRows.toLocaleString('id-ID')} baris). Total: ${uploadedFiles.length} file.`, 'success');
+            }
+        }
 
-            reader.readAsArrayBuffer(file);
+        function removeUploadedFile(fileId) {
+            uploadedFiles = uploadedFiles.filter(f => f.id !== fileId);
+            if (uploadedFiles.length === 0) {
+                resetApp();
+                return;
+            }
+            combineAndProcessFiles();
+            showToast('File dihapus dan laporan diperbarui.', 'info');
+        }
+
+        function renderUploadedFilesList() {
+            const listEl = document.getElementById('uploadedFilesList');
+            if (!listEl) return;
+
+            listEl.innerHTML = uploadedFiles.map(f => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 bg-white border border-emerald-200/80 rounded-lg text-xs">
+                    <div class="flex items-center gap-2 overflow-hidden">
+                        <i class="fa-solid fa-file-excel text-emerald-600 flex-shrink-0"></i>
+                        <div class="truncate">
+                            <span class="font-semibold text-slate-800 block truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span>
+                            <span class="text-[11px] text-slate-500">${f.rows.length.toLocaleString('id-ID')} baris &bull; ${f.totalQty.toLocaleString('id-ID')} pcs valid</span>
+                        </div>
+                    </div>
+                    <button onclick="removeUploadedFile('${f.id}')" class="text-slate-400 hover:text-rose-600 p-1 rounded hover:bg-rose-50 transition flex-shrink-0" title="Hapus file ini">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            `).join('');
         }
 
         function detectColumnMapping(rows) {
-            const headers = Object.keys(rows[0] || {});
-            const findCol = (patterns) => {
-                for (const pat of patterns) {
-                    const exact = headers.find(h => normalizeText(h) === pat);
+            if (!rows || rows.length === 0) return {};
+            const keys = Object.keys(rows[0]);
+            const findCol = (candidates) => {
+                for (const cand of candidates) {
+                    const exact = keys.find(k => normalizeText(k) === normalizeText(cand));
                     if (exact) return exact;
                 }
-                for (const pat of patterns) {
-                    const partial = headers.find(h => normalizeText(h).includes(pat));
+                for (const cand of candidates) {
+                    const partial = keys.find(k => normalizeText(k).includes(normalizeText(cand)));
                     if (partial) return partial;
                 }
                 return null;
             };
 
             return {
-                orderId: findCol(['no. pesanan', 'no pesanan', 'nomor pesanan', 'order id', 'order sn', 'id pesanan']),
-                status: findCol(['status pesanan', 'status', 'order status']),
-                shipDate: findCol(['waktu pengiriman diatur', 'waktu pengiriman', 'tanggal pengiriman', 'tgl pengiriman', 'ship time', 'shipping time']),
-                orderDate: findCol(['waktu pesanan dibuat', 'tanggal pesanan', 'tgl pesanan', 'order creation time', 'tanggal']),
-                productName: findCol(['nama produk', 'nama barang', 'product name', 'produk', 'item name']),
-                variation: findCol(['nama variasi', 'variasi', 'variation name', 'variant']),
-                qty: findCol(['jumlah', 'qty', 'kuantitas', 'quantity', 'jumlah produk'])
+                orderId: findCol(['No. Pesanan', 'Nomor Pesanan', 'Order ID', 'No Pesanan', 'ID Pesanan']),
+                status: findCol(['Status Pesanan', 'Status Order', 'Order Status', 'Status']),
+                shipDate: findCol(['Waktu Pengiriman Diatur', 'Waktu Pengiriman', 'Tanggal Pengiriman', 'Ship Time', 'Shipping Time']),
+                orderDate: findCol(['Waktu Pesanan Dibuat', 'Tanggal Pesanan', 'Order Creation Date', 'Waktu Pembayaran Dilakukan']),
+                productName: findCol(['Nama Produk', 'Nama Barang', 'Product Name', 'Produk']),
+                variation: findCol(['Nama Variasi', 'Variasi', 'Variation Name', 'Varian']),
+                qty: findCol(['Jumlah', 'Qty', 'Quantity', 'Jumlah Produk', 'Jumlah/Qty'])
             };
         }
 
-        function renderColumnAudit(mapping, totalRawRows) {
+        function renderColumnAudit(mapping, totalRows) {
             const panel = document.getElementById('columnAuditPanel');
-            const summaryEl = document.getElementById('auditRowSummary');
             const badgesEl = document.getElementById('columnMappingBadges');
+            const summaryEl = document.getElementById('auditRowSummary');
             if (!panel || !badgesEl) return;
 
             panel.classList.remove('hidden');
-            summaryEl.textContent = `Total ${totalRawRows} baris mentah terbaca`;
+            if (summaryEl) {
+                summaryEl.textContent = `${totalRows.toLocaleString('id-ID')} baris mentah terbaca`;
+            }
 
             const labels = [
                 { key: 'orderId', label: 'No. Pesanan' },
                 { key: 'status', label: 'Status' },
                 { key: 'shipDate', label: 'Waktu Pengiriman' },
-                { key: 'orderDate', label: 'Waktu Dibuat (Fallback)' },
+                { key: 'orderDate', label: 'Waktu Pesanan' },
                 { key: 'productName', label: 'Nama Produk' },
-                { key: 'variation', label: 'Nama Variasi' },
-                { key: 'qty', label: 'Jumlah / Qty' }
+                { key: 'variation', label: 'Variasi' },
+                { key: 'qty', label: 'Jumlah' }
             ];
 
             badgesEl.innerHTML = labels.map(item => {
-                const colName = mapping[item.key];
-                if (colName) {
-                    return `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-medium">${item.label}: <strong>${escapeHtml(colName)}</strong></span>`;
+                const col = mapping[item.key];
+                if (col) {
+                    return `<span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md font-medium">${item.label}: <strong>${escapeHtml(col)}</strong></span>`;
                 }
-                return `<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-500">${item.label}: Tidak ditemukan</span>`;
+                return `<span class="px-2 py-0.5 bg-slate-100 text-slate-400 border border-slate-200 rounded-md">${item.label}: tidak ditemukan</span>`;
             }).join('');
         }
 
         // ============================================================================
-        // 4. PARSING TANGGAL & LOGIKA PEMROSESAN PESANAN
+        // 4. LOGIKA PEMROSESAN PESANAN, BUNDLING, KONVERSI & VARIASI
         // ============================================================================
 
         function extractDateKey(val) {
             if (val === null || val === undefined || val === '') return null;
 
-            // Excel serial number date
-            if (typeof val === 'number' && val > 20000 && val < 90000) {
+            // Excel serial date number
+            if (typeof val === 'number' && val > 20000 && val < 80000) {
                 const utcDays = Math.floor(val - 25569);
                 const dateObj = new Date(utcDays * 86400 * 1000);
                 if (!isNaN(dateObj.getTime())) {
@@ -982,22 +1053,16 @@
             const str = String(val).trim();
             if (!str || str === '-') return null;
 
-            // Format YYYY-MM-DD atau YYYY/MM/DD
+            // YYYY-MM-DD atau YYYY/MM/DD
             const isoMatch = str.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
             if (isoMatch) {
-                const y = isoMatch[1];
-                const m = isoMatch[2].padStart(2, '0');
-                const d = isoMatch[3].padStart(2, '0');
-                return `${y}-${m}-${d}`;
+                return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
             }
 
-            // Format DD-MM-YYYY atau DD/MM/YYYY
+            // DD-MM-YYYY atau DD/MM/YYYY
             const dmyMatch = str.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
             if (dmyMatch) {
-                const d = dmyMatch[1].padStart(2, '0');
-                const m = dmyMatch[2].padStart(2, '0');
-                const y = dmyMatch[3];
-                return `${y}-${m}-${d}`;
+                return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
             }
 
             const parsed = new Date(str);
@@ -1011,215 +1076,278 @@
             return null;
         }
 
-        function isIgnoredStatus(statusStr) {
-            const s = normalizeText(statusStr);
-            if (!s) return false;
-            return s.includes('batal') || s.includes('cancel') || s.includes('belum bayar') || s.includes('unpaid');
+        function isIgnoredStatus(statusVal) {
+            const norm = normalizeText(statusVal);
+            if (!norm) return false;
+            return norm.includes('batal') || norm.includes('cancel') || norm.includes('belum bayar') || norm.includes('unpaid');
         }
 
-        function findBundleRule(productName) {
-            const norm = normalizeText(productName);
-            const compact = normalizeCompact(productName);
+        function findBundleRule(rawProduct) {
+            const norm = normalizeText(rawProduct);
+            const compact = normalizeCompact(rawProduct);
+            if (!norm) return null;
             return bundleRules.find(rule =>
                 normalizeText(rule.rawMatch) === norm ||
                 normalizeCompact(rule.rawMatch) === compact
             ) || null;
         }
 
-        function findConversionRule(productName) {
-            const norm = normalizeText(productName);
-            const compact = normalizeCompact(productName);
+        function findConversionRule(rawProduct) {
+            const norm = normalizeText(rawProduct);
+            const compact = normalizeCompact(rawProduct);
+            if (!norm) return null;
             return conversionRules.find(rule =>
                 normalizeText(rule.rawMatch) === norm ||
                 normalizeCompact(rule.rawMatch) === compact
             ) || null;
         }
 
-        function isSnackPackIsi3(productName) {
-            const norm = normalizeText(productName);
-            return norm === normalizeText('Kurma Akram Whole Dates Snack Pack isi 3');
+        function isSnackPackIsi3(rawProduct) {
+            const norm = normalizeText(rawProduct);
+            return norm === 'kurma akram whole dates snack pack isi 3';
         }
 
-        function extractVariationMultiplier(variationStr) {
-            if (!variationStr) return 1;
-            const match = String(variationStr).match(/(\d+)/);
-            if (match) {
-                const num = parseInt(match[1], 10);
-                if (!isNaN(num) && num > 0) return num;
-            }
-            return 1;
+        function extractVariationMultiplier(variationVal) {
+            if (!variationVal) return 1;
+            const match = String(variationVal).match(/\d+/);
+            if (!match) return 1;
+            const num = parseInt(match[0], 10);
+            return (!isNaN(num) && num > 1) ? num : 1;
         }
 
         function processOrderRows(rows) {
-            detectedColumns = detectColumnMapping(rows);
-            renderColumnAudit(detectedColumns, rows.length);
+            uploadedFiles = [{
+                id: 'single_direct',
+                name: currentFileName || 'Laporan_Pesanan.xlsx',
+                rows: rows,
+                mapping: detectColumnMapping(rows),
+                validRowCount: 0,
+                totalQty: 0
+            }];
+            combineAndProcessFiles();
+        }
+
+        function combineAndProcessFiles() {
+            if (uploadedFiles.length === 0) return;
+
+            const dedupeEnabled = document.getElementById('dedupeCrossFile')?.checked ?? true;
+            const seenCrossFileSignatures = new Set();
 
             groupedByDate = {};
             ignoredRows = [];
+            dedupedRowCount = 0;
 
+            let totalRawRowsAllFiles = 0;
             let transformedRowCount = 0;
 
-            rows.forEach((row) => {
-                const orderId = detectedColumns.orderId ? String(row[detectedColumns.orderId] || '').trim() : '-';
-                const statusVal = detectedColumns.status ? String(row[detectedColumns.status] || '').trim() : '';
-                const rawProduct = detectedColumns.productName ? String(row[detectedColumns.productName] || '').trim() : '';
-                const variationVal = detectedColumns.variation ? String(row[detectedColumns.variation] || '').trim() : '';
+            uploadedFiles.forEach((fileObj) => {
+                const mapping = fileObj.mapping || detectColumnMapping(fileObj.rows);
+                fileObj.mapping = mapping;
+                fileObj.validRowCount = 0;
+                fileObj.totalQty = 0;
+                totalRawRowsAllFiles += fileObj.rows.length;
 
-                // Lewati baris yang benar-benar kosong
-                if (!rawProduct && !orderId) return;
+                const currentFileSignatures = new Set();
 
-                let rawQty = detectedColumns.qty ? parseFloat(String(row[detectedColumns.qty]).replace(/[^0-9.-]/g, '')) : 1;
-                if (isNaN(rawQty) || rawQty <= 0) rawQty = 1;
+                fileObj.rows.forEach((row) => {
+                    const orderId = mapping.orderId ? String(row[mapping.orderId] || '').trim() : '-';
+                    const statusVal = mapping.status ? String(row[mapping.status] || '').trim() : '';
+                    const rawProduct = mapping.productName ? String(row[mapping.productName] || '').trim() : '';
+                    const variationVal = mapping.variation ? String(row[mapping.variation] || '').trim() : '';
 
-                const shipDateKey = detectedColumns.shipDate ? extractDateKey(row[detectedColumns.shipDate]) : null;
-                const orderDateKey = detectedColumns.orderDate ? extractDateKey(row[detectedColumns.orderDate]) : null;
-                const dateKey = shipDateKey || orderDateKey || 'Tanpa Tanggal';
+                    if (!rawProduct && !orderId) return;
 
-                // Filter status Batal / Belum Bayar
-                if (isIgnoredStatus(statusVal)) {
-                    ignoredRows.push({
-                        orderId: orderId || '-',
-                        productName: rawProduct || '-',
-                        qty: rawQty,
-                        rawProduct: rawProduct || '-',
-                        rawQty: rawQty,
-                        dateKey: dateKey,
-                        statusNote: statusVal || 'Batal / Belum Bayar',
-                        sourceType: 'ignored',
-                        isTransformed: false
-                    });
-                    return;
-                }
+                    let rawQty = mapping.qty ? parseFloat(String(row[mapping.qty]).replace(/[^0-9.-]/g, '')) : 1;
+                    if (isNaN(rawQty) || rawQty <= 0) rawQty = 1;
 
-                if (!groupedByDate[dateKey]) {
-                    groupedByDate[dateKey] = [];
-                }
+                    const shipDateKey = mapping.shipDate ? extractDateKey(row[mapping.shipDate]) : null;
+                    const orderDateKey = mapping.orderDate ? extractDateKey(row[mapping.orderDate]) : null;
+                    const dateKey = shipDateKey || orderDateKey || 'Tanpa Tanggal';
 
-                // 1. Cek aturan pemecahan bundel (hilangkan nama bundel, pecah menjadi item terpisah)
-                const bundleMatch = findBundleRule(rawProduct);
-                if (bundleMatch) {
-                    transformedRowCount++;
-                    bundleMatch.items.forEach(item => {
-                        groupedByDate[dateKey].push({
+                    if (dedupeEnabled && uploadedFiles.length > 1 && orderId && orderId !== '-') {
+                        const sig = `${normalizeCompact(orderId)}|${normalizeCompact(rawProduct)}|${normalizeCompact(variationVal)}|${rawQty}|${dateKey}`;
+                        if (seenCrossFileSignatures.has(sig)) {
+                            dedupedRowCount++;
+                            return;
+                        }
+                        currentFileSignatures.add(sig);
+                    }
+
+                    if (isIgnoredStatus(statusVal)) {
+                        ignoredRows.push({
                             orderId: orderId || '-',
-                            productName: item.name,
-                            qty: rawQty * item.multiplier,
-                            rawProduct: rawProduct,
+                            productName: rawProduct || '-',
+                            qty: rawQty,
+                            rawProduct: rawProduct || '-',
                             rawQty: rawQty,
                             dateKey: dateKey,
-                            statusNote: bundleMatch.tag || 'Pecah Bundel',
-                            sourceType: 'bundle',
-                            isTransformed: true
-                        });
-                    });
-                    return;
-                }
-
-                // 2. Cek aturan konversi dus ke pcs
-                const convMatch = findConversionRule(rawProduct);
-                if (convMatch) {
-                    transformedRowCount++;
-                    groupedByDate[dateKey].push({
-                        orderId: orderId || '-',
-                        productName: convMatch.newName,
-                        qty: rawQty * convMatch.multiplier,
-                        rawProduct: rawProduct,
-                        rawQty: rawQty,
-                        dateKey: dateKey,
-                        statusNote: `Konversi Dus (×${convMatch.multiplier})`,
-                        sourceType: 'conversion',
-                        isTransformed: true
-                    });
-                    return;
-                }
-
-                // 3. Cek aturan perkalian Nama Variasi khusus "Kurma Akram Whole Dates Snack Pack isi 3"
-                // (Produk "Kurma Akram Whole Dates Snack Pack" tanpa "isi 3" tidak terkena aturan ini dan tetap terpisah)
-                if (isSnackPackIsi3(rawProduct)) {
-                    const varMult = extractVariationMultiplier(variationVal);
-                    if (varMult > 1) {
-                        transformedRowCount++;
-                        groupedByDate[dateKey].push({
-                            orderId: orderId || '-',
-                            productName: rawProduct,
-                            qty: rawQty * varMult,
-                            rawProduct: rawProduct,
-                            rawQty: rawQty,
-                            dateKey: dateKey,
-                            statusNote: `Variasi (${variationVal} → ×${varMult})`,
-                            sourceType: 'variation',
-                            isTransformed: true
+                            sourceFile: fileObj.name,
+                            statusNote: statusVal || 'Batal / Belum Bayar',
+                            sourceType: 'ignored',
+                            isTransformed: false
                         });
                         return;
                     }
-                }
 
-                // 4. Produk reguler (tanpa perubahan)
-                groupedByDate[dateKey].push({
-                    orderId: orderId || '-',
-                    productName: rawProduct,
-                    qty: rawQty,
-                    rawProduct: rawProduct,
-                    rawQty: rawQty,
-                    dateKey: dateKey,
-                    statusNote: 'Reguler',
-                    sourceType: 'regular',
-                    isTransformed: false
+                    if (!groupedByDate[dateKey]) {
+                        groupedByDate[dateKey] = [];
+                    }
+
+                    // 1. Pemecahan Bundel
+                    const bundleMatch = findBundleRule(rawProduct);
+                    if (bundleMatch) {
+                        transformedRowCount++;
+                        bundleMatch.items.forEach(item => {
+                            const finalQty = rawQty * item.multiplier;
+                            groupedByDate[dateKey].push({
+                                orderId: orderId || '-',
+                                productName: item.name,
+                                qty: finalQty,
+                                rawProduct: rawProduct,
+                                rawQty: rawQty,
+                                dateKey: dateKey,
+                                sourceFile: fileObj.name,
+                                statusNote: bundleMatch.tag || 'Pecah Bundel',
+                                sourceType: 'bundle',
+                                isTransformed: true
+                            });
+                            fileObj.validRowCount++;
+                            fileObj.totalQty += finalQty;
+                        });
+                        return;
+                    }
+
+                    // 2. Konversi Dus ke Pcs
+                    const convMatch = findConversionRule(rawProduct);
+                    if (convMatch) {
+                        transformedRowCount++;
+                        const finalQty = rawQty * convMatch.multiplier;
+                        groupedByDate[dateKey].push({
+                            orderId: orderId || '-',
+                            productName: convMatch.newName,
+                            qty: finalQty,
+                            rawProduct: rawProduct,
+                            rawQty: rawQty,
+                            dateKey: dateKey,
+                            sourceFile: fileObj.name,
+                            statusNote: `Konversi Dus (×${convMatch.multiplier})`,
+                            sourceType: 'conversion',
+                            isTransformed: true
+                        });
+                        fileObj.validRowCount++;
+                        fileObj.totalQty += finalQty;
+                        return;
+                    }
+
+                    // 3. Perkalian Variasi khusus "Kurma Akram Whole Dates Snack Pack isi 3"
+                    if (isSnackPackIsi3(rawProduct)) {
+                        const varMult = extractVariationMultiplier(variationVal);
+                        if (varMult > 1) {
+                            transformedRowCount++;
+                            const finalQty = rawQty * varMult;
+                            groupedByDate[dateKey].push({
+                                orderId: orderId || '-',
+                                productName: rawProduct,
+                                qty: finalQty,
+                                rawProduct: rawProduct,
+                                rawQty: rawQty,
+                                dateKey: dateKey,
+                                sourceFile: fileObj.name,
+                                statusNote: `Variasi (${variationVal} → ×${varMult})`,
+                                sourceType: 'variation',
+                                isTransformed: true
+                            });
+                            fileObj.validRowCount++;
+                            fileObj.totalQty += finalQty;
+                            return;
+                        }
+                    }
+
+                    // 4. Produk Reguler
+                    groupedByDate[dateKey].push({
+                        orderId: orderId || '-',
+                        productName: rawProduct,
+                        qty: rawQty,
+                        rawProduct: rawProduct,
+                        rawQty: rawQty,
+                        dateKey: dateKey,
+                        sourceFile: fileObj.name,
+                        statusNote: 'Reguler',
+                        sourceType: 'regular',
+                        isTransformed: false
+                    });
+                    fileObj.validRowCount++;
+                    fileObj.totalQty += rawQty;
                 });
+
+                currentFileSignatures.forEach(s => seenCrossFileSignatures.add(s));
             });
 
-            // Urutkan tanggal secara kronologis (Tanpa Tanggal di akhir)
+            detectedColumns = uploadedFiles[0].mapping || {};
+            rawUploadedRows = uploadedFiles.flatMap(f => f.rows);
+            currentFileName = uploadedFiles.length === 1
+                ? uploadedFiles[0].name
+                : `Gabungan_${uploadedFiles.length}_File_Shopee`;
+
+            renderColumnAudit(detectedColumns, totalRawRowsAllFiles);
+
             sortedDateKeys = Object.keys(groupedByDate).sort((a, b) => {
                 if (a === 'Tanpa Tanggal') return 1;
                 if (b === 'Tanpa Tanggal') return -1;
                 return a.localeCompare(b);
             });
 
-            // Perbarui tampilan info file
             const fileInfoBar = document.getElementById('fileInfoBar');
             const fileNameDisplay = document.getElementById('fileNameDisplay');
             const fileStatsDisplay = document.getElementById('fileStatsDisplay');
             const reprocessBtn = document.getElementById('reprocessBtn');
 
             if (fileInfoBar) fileInfoBar.classList.remove('hidden');
-            if (fileNameDisplay) fileNameDisplay.textContent = currentFileName || 'Data Contoh Simulasi';
+            if (fileNameDisplay) {
+                fileNameDisplay.textContent = uploadedFiles.length === 1
+                    ? uploadedFiles[0].name
+                    : `${uploadedFiles.length} File All Order Shopee Digabungkan`;
+            }
             if (fileStatsDisplay) {
-                fileStatsDisplay.textContent = `${rows.length} baris sumber | ${sortedDateKeys.length} tanggal aktif | ${ignoredRows.length} batal/belum bayar`;
+                const dedupeNote = dedupedRowCount > 0 ? ` | ${dedupedRowCount} duplikat lintas file dibersihkan` : '';
+                fileStatsDisplay.textContent = `${totalRawRowsAllFiles.toLocaleString('id-ID')} baris sumber | ${sortedDateKeys.length} tanggal aktif | ${ignoredRows.length} batal/belum bayar${dedupeNote}`;
             }
             if (reprocessBtn) reprocessBtn.classList.remove('hidden');
 
-            // Tampilkan dashboard laporan
+            renderUploadedFilesList();
+
             const reportContainer = document.getElementById('reportContainer');
             if (reportContainer) reportContainer.classList.remove('hidden');
 
-            // Tentukan tab aktif default
-            if (sortedDateKeys.length > 0) {
+            if (sortedDateKeys.length > 0 && (!activeTabKey || (!sortedDateKeys.includes(activeTabKey) && activeTabKey !== '__IGNORED__'))) {
                 activeTabKey = sortedDateKeys[0];
-            } else if (getIgnoredStatusMode() === 'separate' && ignoredRows.length > 0) {
+            } else if (sortedDateKeys.length === 0 && getIgnoredStatusMode() === 'separate' && ignoredRows.length > 0) {
                 activeTabKey = '__IGNORED__';
-            } else {
-                activeTabKey = '';
             }
 
             refreshDashboardUI(transformedRowCount);
         }
 
         function reprocessCurrentData() {
-            if (!rawUploadedRows || rawUploadedRows.length === 0) {
+            if (!uploadedFiles || uploadedFiles.length === 0) {
                 showToast('Belum ada file yang diunggah untuk diproses ulang.', 'warning');
                 return;
             }
-            processOrderRows(rawUploadedRows);
-            showToast('Data berhasil diproses ulang dengan aturan terbaru.', 'success');
+            combineAndProcessFiles();
+            showToast('Seluruh file berhasil diproses ulang dengan aturan terbaru.', 'success');
         }
 
         function resetApp() {
+            uploadedFiles = [];
             rawUploadedRows = [];
             groupedByDate = {};
             sortedDateKeys = [];
             ignoredRows = [];
+            dedupedRowCount = 0;
             activeTabKey = '';
             currentFileName = '';
+
+            if (isPresentationMode) togglePresentationMode();
 
             const fileInput = document.getElementById('fileInput');
             if (fileInput) fileInput.value = '';
@@ -1230,6 +1358,10 @@
             if (dailyChartInstance) {
                 dailyChartInstance.destroy();
                 dailyChartInstance = null;
+            }
+            if (topProductsChartInstance) {
+                topProductsChartInstance.destroy();
+                topProductsChartInstance = null;
             }
             showToast('Aplikasi direset. Silakan unggah file baru.', 'info');
         }
@@ -1247,51 +1379,90 @@
         }
 
         function getAggregatedProductSummary() {
-            const map = {};
+            const map = new Map();
             const allValid = getAllValidRows();
 
             allValid.forEach(row => {
-                const name = row.productName;
-                if (!map[name]) {
-                    map[name] = {
+                const name = String(row.productName || '-').trim();
+                const qty = Number(row.qty) || 0;
+                if (!map.has(name)) {
+                    map.set(name, {
                         productName: name,
                         totalQty: 0,
-                        sources: { regular: 0, bundle: 0, conversion: 0, variation: 0, manual: 0 },
-                        rows: []
-                    };
+                        sources: { regular: 0, bundle: 0, conversion: 0, variation: 0, manual: 0 }
+                    });
                 }
-                map[name].totalQty += Number(row.qty) || 0;
+                const entry = map.get(name);
+                entry.totalQty += qty;
                 const src = row.sourceType || 'regular';
-                if (map[name].sources[src] === undefined) map[name].sources[src] = 0;
-                map[name].sources[src] += Number(row.qty) || 0;
-                map[name].rows.push(row);
+                if (entry.sources[src] !== undefined) {
+                    entry.sources[src] += qty;
+                } else {
+                    entry.sources.regular += qty;
+                }
             });
 
-            return Object.values(map).sort((a, b) => b.totalQty - a.totalQty || a.productName.localeCompare(b.productName));
+            return Array.from(map.values()).sort((a, b) => b.totalQty - a.totalQty);
         }
 
         function refreshDashboardUI(transformedCountOverride = null) {
             const allValid = getAllValidRows();
+            const summaryList = getAggregatedProductSummary();
             const uniqueOrders = new Set(allValid.map(r => r.orderId).filter(id => id && id !== '-'));
             const totalQty = allValid.reduce((sum, r) => sum + (Number(r.qty) || 0), 0);
             const transformedCount = transformedCountOverride !== null
                 ? transformedCountOverride
                 : allValid.filter(r => r.isTransformed).length;
 
+            const nowStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            const genEl = document.getElementById('reportGeneratedAt');
+            if (genEl) genEl.textContent = nowStr;
+
+            const fileBadgeEl = document.getElementById('fileCountHeaderBadge');
+            if (fileBadgeEl) {
+                fileBadgeEl.textContent = uploadedFiles.length > 1
+                    ? `${uploadedFiles.length} File Gabungan`
+                    : `1 File Sumber`;
+            }
+
             document.getElementById('kpiValidOrders').textContent = uniqueOrders.size.toLocaleString('id-ID');
+            const avgPerOrder = uniqueOrders.size > 0 ? (totalQty / uniqueOrders.size).toFixed(1) : '0';
+            const avgOrderEl = document.getElementById('kpiAvgQtyPerOrder');
+            if (avgOrderEl) avgOrderEl.textContent = `Rata-rata ${avgPerOrder} pcs / pesanan unik`;
+
             document.getElementById('kpiTotalQty').textContent = totalQty.toLocaleString('id-ID');
+            const activeDaysCount = sortedDateKeys.filter(d => d !== 'Tanpa Tanggal').length || sortedDateKeys.length;
+            const avgPerDay = activeDaysCount > 0 ? Math.round(totalQty / activeDaysCount) : 0;
+            const avgDayEl = document.getElementById('kpiAvgQtyPerDay');
+            if (avgDayEl) avgDayEl.textContent = `Rata-rata ${avgPerDay.toLocaleString('id-ID')} pcs / hari (${activeDaysCount} hari)`;
+
+            const topProd = summaryList[0];
+            const topNameEl = document.getElementById('kpiTopProductName');
+            const topMetaEl = document.getElementById('kpiTopProductMeta');
+            if (topProd && topNameEl && topMetaEl) {
+                const sharePct = totalQty > 0 ? ((topProd.totalQty / totalQty) * 100).toFixed(1) : '0';
+                topNameEl.textContent = topProd.productName;
+                topNameEl.title = topProd.productName;
+                topMetaEl.textContent = `${topProd.totalQty.toLocaleString('id-ID')} pcs (${sharePct}% dari total)`;
+            } else if (topNameEl && topMetaEl) {
+                topNameEl.textContent = '-';
+                topMetaEl.textContent = '0 pcs (0% kontribusi)';
+            }
+
             document.getElementById('kpiTransformedRows').textContent = transformedCount.toLocaleString('id-ID');
             document.getElementById('kpiIgnoredRows').textContent = ignoredRows.length.toLocaleString('id-ID');
 
             const mode = getIgnoredStatusMode();
             const ignoredSubtext = document.getElementById('kpiIgnoredSubtext');
             if (ignoredSubtext) {
-                ignoredSubtext.textContent = mode === 'separate'
-                    ? 'Dipisahkan ke tab & sheet Batal & Belum Bayar'
-                    : 'Dihilangkan dari laporan utama';
+                const baseText = mode === 'separate'
+                    ? 'Batal dipisah ke sheet khusus'
+                    : 'Batal dihilangkan dari laporan';
+                ignoredSubtext.textContent = dedupedRowCount > 0
+                    ? `${baseText} • ${dedupedRowCount} duplikat dibersihkan`
+                    : baseText;
             }
 
-            // Rentang tanggal badge
             const realDates = sortedDateKeys.filter(d => d !== 'Tanpa Tanggal');
             const dateBadge = document.getElementById('dateRangeBadge');
             if (dateBadge) {
@@ -1300,12 +1471,14 @@
                 } else if (realDates.length > 1) {
                     dateBadge.textContent = `Periode: ${realDates[0]} s/d ${realDates[realDates.length - 1]}`;
                 } else {
-                    dateBadge.textContent = '';
+                    dateBadge.textContent = 'Periode: Semua Data';
                 }
             }
 
             renderDailyChart();
-            renderSummaryProductTable();
+            renderTopProductsChart(summaryList);
+            renderFileContributionTable();
+            renderSummaryProductTable(summaryList, totalQty);
             renderDateTabs();
             renderActiveDateTable();
         }
@@ -1324,6 +1497,15 @@
                 (groupedByDate[dk] || []).reduce((sum, r) => sum + (Number(r.qty) || 0), 0)
             );
 
+            const peakBadge = document.getElementById('peakDayBadge');
+            if (peakBadge && values.length > 0) {
+                const maxVal = Math.max(...values);
+                const maxIdx = values.indexOf(maxVal);
+                peakBadge.textContent = `Puncak: ${labels[maxIdx]} (${maxVal.toLocaleString('id-ID')} pcs)`;
+            } else if (peakBadge) {
+                peakBadge.textContent = '';
+            }
+
             dailyChartInstance = new Chart(ctx, {
                 type: 'bar',
                 data: {
@@ -1331,38 +1513,136 @@
                     datasets: [{
                         label: 'Total Qty (Pcs)',
                         data: values,
-                        backgroundColor: 'rgba(16, 185, 129, 0.8)',
+                        backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                        hoverBackgroundColor: 'rgba(5, 150, 105, 1)',
                         borderColor: 'rgba(5, 150, 105, 1)',
                         borderWidth: 1,
-                        borderRadius: 6
+                        borderRadius: 6,
+                        maxBarThickness: 42
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false }
-                    },
+                    plugins: { legend: { display: false } },
                     scales: {
                         y: {
                             beginAtZero: true,
-                            ticks: { precision: 0 }
+                            ticks: { precision: 0 },
+                            grid: { color: 'rgba(226, 232, 240, 0.6)' }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderTopProductsChart(summaryList) {
+            const ctx = document.getElementById('topProductsChart');
+            if (!ctx) return;
+
+            if (topProductsChartInstance) {
+                topProductsChartInstance.destroy();
+                topProductsChartInstance = null;
+            }
+
+            const top10 = (summaryList || []).slice(0, 10);
+            const labels = top10.map(item =>
+                item.productName.length > 34 ? item.productName.slice(0, 34) + '…' : item.productName
+            );
+            const values = top10.map(item => item.totalQty);
+
+            topProductsChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Total Qty (Pcs)',
+                        data: values,
+                        backgroundColor: top10.map((_, idx) => idx === 0 ? 'rgba(245, 158, 11, 0.9)' : 'rgba(15, 23, 42, 0.78)'),
+                        borderRadius: 5,
+                        barThickness: 16
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => {
+                                    const idx = items[0]?.dataIndex ?? 0;
+                                    return top10[idx]?.productName || '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 },
+                            grid: { color: 'rgba(226, 232, 240, 0.6)' }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11 } }
                         }
                     }
                 }
             });
         }
 
-        function renderSummaryProductTable() {
+        function renderFileContributionTable() {
+            const section = document.getElementById('fileContributionSection');
+            const tbody = document.getElementById('fileContributionTableBody');
+            const dedupeBadge = document.getElementById('dedupeSummaryBadge');
+            if (!section || !tbody) return;
+
+            if (uploadedFiles.length <= 1) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            if (dedupeBadge) {
+                if (dedupedRowCount > 0) {
+                    dedupeBadge.classList.remove('hidden');
+                    dedupeBadge.textContent = `${dedupedRowCount} baris duplikat lintas file dibersihkan otomatis`;
+                } else {
+                    dedupeBadge.classList.add('hidden');
+                }
+            }
+
+            tbody.innerHTML = uploadedFiles.map((f, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-4 text-slate-500">${idx + 1}</td>
+                    <td class="py-2.5 px-4 font-semibold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                        <span>${escapeHtml(f.name)}</span>
+                    </td>
+                    <td class="py-2.5 px-4 text-right text-slate-600">${f.rows.length.toLocaleString('id-ID')}</td>
+                    <td class="py-2.5 px-4 text-right text-slate-700 font-medium">${f.validRowCount.toLocaleString('id-ID')}</td>
+                    <td class="py-2.5 px-4 text-right font-bold text-emerald-700">${f.totalQty.toLocaleString('id-ID')}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderSummaryProductTable(summaryListOverride = null, totalQtyOverride = null) {
             const tbody = document.getElementById('summaryProductTableBody');
             const badge = document.getElementById('uniqueProductBadge');
             if (!tbody) return;
 
-            const summaryList = getAggregatedProductSummary();
+            const summaryList = summaryListOverride || getAggregatedProductSummary();
+            const grandTotal = totalQtyOverride !== null
+                ? totalQtyOverride
+                : summaryList.reduce((s, i) => s + i.totalQty, 0);
+
             if (badge) badge.textContent = `${summaryList.length} Jenis Produk`;
 
             if (summaryList.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="3" class="py-8 text-center text-slate-400">Tidak ada data produk valid.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400">Tidak ada data produk valid.</td></tr>`;
                 return;
             }
 
@@ -1376,6 +1656,7 @@
 
                 const showSourceBadges = (item.sources.bundle > 0 || item.sources.conversion > 0 || item.sources.variation > 0 || item.sources.manual > 0);
                 const encodedName = encodeURIComponent(item.productName);
+                const pct = grandTotal > 0 ? (item.totalQty / grandTotal) * 100 : 0;
 
                 return `
                     <tr onclick="openProductAuditModal(decodeURIComponent('${encodedName}'))" class="hover:bg-emerald-50/50 cursor-pointer transition group" title="Klik untuk melihat audit asal-usul qty produk ini">
@@ -1388,136 +1669,146 @@
                             ${showSourceBadges ? `<div class="flex flex-wrap gap-1 mt-1">${badges.join('')}</div>` : ''}
                         </td>
                         <td class="py-3 px-4 text-right font-bold text-slate-900 align-top">${item.totalQty.toLocaleString('id-ID')}</td>
+                        <td class="py-3 px-4 text-right align-top">
+                            <div class="text-xs font-semibold text-slate-700">${pct.toFixed(1)}%</div>
+                            <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mt-1">
+                                <div class="bg-emerald-500 h-full rounded-full" style="width: ${Math.min(100, pct).toFixed(1)}%"></div>
+                            </div>
+                        </td>
                     </tr>
                 `;
             }).join('');
         }
 
         function openProductAuditModal(productName) {
-            const summaryList = getAggregatedProductSummary();
-            const item = summaryList.find(s => s.productName === productName);
-            if (!item) return;
-
-            document.getElementById('auditModalProductTitle').textContent = `${item.productName} — Total Akhir: ${item.totalQty.toLocaleString('id-ID')} Pcs (${item.rows.length} baris)`;
-
+            const modal = document.getElementById('productAuditModal');
+            const titleEl = document.getElementById('auditModalProductTitle');
             const summaryBar = document.getElementById('auditModalSummaryBar');
-            const pills = [
-                { label: 'Reguler', val: item.sources.regular, cls: 'bg-white border-slate-200 text-slate-700' },
-                { label: 'Pecah Bundel', val: item.sources.bundle, cls: 'bg-purple-100 border-purple-200 text-purple-800' },
-                { label: 'Konversi Dus', val: item.sources.conversion, cls: 'bg-emerald-100 border-emerald-200 text-emerald-800' },
-                { label: 'Variasi', val: item.sources.variation, cls: 'bg-blue-100 border-blue-200 text-blue-800' },
-                { label: 'Manual', val: item.sources.manual, cls: 'bg-amber-100 border-amber-200 text-amber-800' }
-            ];
-            summaryBar.innerHTML = pills.map(p =>
-                `<span class="px-2.5 py-1 rounded-lg border font-semibold ${p.cls}">${p.label}: ${p.val.toLocaleString('id-ID')}</span>`
-            ).join('');
-
             const tbody = document.getElementById('auditModalTableBody');
-            tbody.innerHTML = item.rows.map((r, i) => `
+            if (!modal || !tbody) return;
+
+            const matchingRows = getAllValidRows().filter(r => String(r.productName || '').trim() === productName);
+            const totalQty = matchingRows.reduce((s, r) => s + (Number(r.qty) || 0), 0);
+
+            const byType = { regular: 0, bundle: 0, conversion: 0, variation: 0, manual: 0 };
+            matchingRows.forEach(r => {
+                const t = r.sourceType || 'regular';
+                if (byType[t] !== undefined) byType[t] += (Number(r.qty) || 0);
+            });
+
+            if (titleEl) titleEl.textContent = `${productName} — Total ${totalQty.toLocaleString('id-ID')} pcs dari ${matchingRows.length} baris`;
+            if (summaryBar) {
+                summaryBar.innerHTML = `
+                    <span class="px-2.5 py-1 bg-white border border-slate-200 rounded-lg font-semibold text-slate-700">Total: ${totalQty.toLocaleString('id-ID')} pcs</span>
+                    <span class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg">Reguler: ${byType.regular}</span>
+                    <span class="px-2.5 py-1 bg-purple-100 text-purple-700 rounded-lg">Pecah Bundel: ${byType.bundle}</span>
+                    <span class="px-2.5 py-1 bg-emerald-100 text-emerald-700 rounded-lg">Konversi Dus: ${byType.conversion}</span>
+                    <span class="px-2.5 py-1 bg-blue-100 text-blue-700 rounded-lg">Variasi: ${byType.variation}</span>
+                    <span class="px-2.5 py-1 bg-amber-100 text-amber-700 rounded-lg">Manual: ${byType.manual}</span>
+                `;
+            }
+
+            tbody.innerHTML = matchingRows.map((r, idx) => `
                 <tr class="hover:bg-slate-50">
-                    <td class="p-3 text-slate-500">${i + 1}</td>
+                    <td class="p-3 text-slate-500">${idx + 1}</td>
                     <td class="p-3 text-slate-600 whitespace-nowrap">${escapeHtml(r.dateKey || '-')}</td>
                     <td class="p-3 font-mono text-slate-700">${escapeHtml(r.orderId)}</td>
                     <td class="p-3 text-slate-700">${escapeHtml(r.rawProduct || r.productName)}</td>
-                    <td class="p-3 text-right text-slate-600">${(Number(r.rawQty) || 0).toLocaleString('id-ID')}</td>
-                    <td class="p-3 text-right font-bold text-emerald-700">${(Number(r.qty) || 0).toLocaleString('id-ID')}</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${r.isTransformed ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-600'}">
-                            ${escapeHtml(r.statusNote || 'Reguler')}
-                        </span>
-                    </td>
+                    <td class="p-3 text-right text-slate-500">${(r.rawQty ?? r.qty).toLocaleString('id-ID')}</td>
+                    <td class="p-3 text-right font-bold text-slate-900">${(Number(r.qty) || 0).toLocaleString('id-ID')}</td>
+                    <td class="p-3 text-slate-600">${escapeHtml(r.statusNote || 'Reguler')}</td>
                 </tr>
             `).join('');
 
-            document.getElementById('productAuditModal').classList.remove('hidden');
+            modal.classList.remove('hidden');
         }
 
         function closeProductAuditModal() {
-            document.getElementById('productAuditModal').classList.add('hidden');
+            document.getElementById('productAuditModal')?.classList.add('hidden');
         }
 
         function renderDateTabs() {
             const container = document.getElementById('dateTabsContainer');
             if (!container) return;
 
-            const tabs = [...sortedDateKeys];
-            if (getIgnoredStatusMode() === 'separate' && ignoredRows.length > 0) {
-                tabs.push('__IGNORED__');
-            }
-
-            if (tabs.length === 0) {
-                container.innerHTML = '';
-                return;
-            }
-
-            if (!tabs.includes(activeTabKey)) {
-                activeTabKey = tabs[0];
-            }
-
-            container.innerHTML = tabs.map(key => {
-                const isActive = key === activeTabKey;
-                const isIgnoredTab = key === '__IGNORED__';
-                const label = isIgnoredTab ? 'Batal & Belum Bayar' : key;
-                const count = isIgnoredTab ? ignoredRows.length : (groupedByDate[key] || []).length;
-
-                const activeClasses = isIgnoredTab
-                    ? 'bg-white text-rose-700 border-t-2 border-x border-rose-500 font-bold -mb-px'
-                    : 'bg-white text-emerald-700 border-t-2 border-x border-emerald-500 font-bold -mb-px';
-                const inactiveClasses = 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent';
-
-                return `
-                    <button onclick="switchDateTab('${key.replace(/'/g, "\\'")}')" class="px-4 py-2.5 text-xs sm:text-sm rounded-t-xl whitespace-nowrap transition flex items-center gap-2 ${isActive ? activeClasses : inactiveClasses}">
-                        <span>${escapeHtml(label)}</span>
-                        <span class="px-1.5 py-0.5 text-[10px] rounded-full ${isIgnoredTab ? 'bg-rose-100 text-rose-700' : 'bg-slate-200/80 text-slate-700'}">${count}</span>
+            const tabs = [];
+            sortedDateKeys.forEach(dk => {
+                const count = (groupedByDate[dk] || []).length;
+                const isActive = activeTabKey === dk;
+                tabs.push(`
+                    <button onclick="switchTab('${escapeHtml(dk)}')" class="px-4 py-2.5 text-xs font-semibold rounded-t-xl border-b-2 transition whitespace-nowrap flex items-center gap-2 ${
+                        isActive
+                            ? 'bg-white text-emerald-700 border-emerald-600 shadow-sm'
+                            : 'text-slate-600 border-transparent hover:text-slate-900 hover:bg-slate-100'
+                    }">
+                        <i class="fa-regular fa-calendar"></i>
+                        <span>${escapeHtml(dk)}</span>
+                        <span class="px-1.5 py-0.5 text-[10px] rounded-full ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${count}</span>
                     </button>
-                `;
-            }).join('');
+                `);
+            });
+
+            if (getIgnoredStatusMode() === 'separate' && ignoredRows.length > 0) {
+                const isActive = activeTabKey === '__IGNORED__';
+                tabs.push(`
+                    <button onclick="switchTab('__IGNORED__')" class="px-4 py-2.5 text-xs font-semibold rounded-t-xl border-b-2 transition whitespace-nowrap flex items-center gap-2 ${
+                        isActive
+                            ? 'bg-white text-rose-700 border-rose-600 shadow-sm'
+                            : 'text-rose-600 border-transparent hover:bg-rose-50'
+                    }">
+                        <i class="fa-solid fa-ban"></i>
+                        <span>Batal &amp; Belum Bayar</span>
+                        <span class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-100 text-rose-700">${ignoredRows.length}</span>
+                    </button>
+                `);
+            }
+
+            container.innerHTML = tabs.join('');
         }
 
-        function switchDateTab(key) {
-            activeTabKey = key;
+        function switchTab(tabKey) {
+            activeTabKey = tabKey;
             renderDateTabs();
             renderActiveDateTable();
         }
 
         function renderActiveDateTable() {
             const tbody = document.getElementById('detailTableBody');
-            const badge = document.getElementById('activeSheetNameBadge');
-            const stats = document.getElementById('activeSheetStats');
-            const searchInput = document.getElementById('searchInput');
+            const sheetBadge = document.getElementById('activeSheetNameBadge');
+            const sheetStats = document.getElementById('activeSheetStats');
+            const searchQuery = normalizeText(document.getElementById('searchInput')?.value || '');
             if (!tbody) return;
 
             const isIgnoredTab = activeTabKey === '__IGNORED__';
-            const rows = isIgnoredTab ? ignoredRows : (groupedByDate[activeTabKey] || []);
-            const query = searchInput ? normalizeText(searchInput.value) : '';
+            const sourceRows = isIgnoredTab ? ignoredRows : (groupedByDate[activeTabKey] || []);
 
-            const indexedRows = rows.map((row, originalIdx) => ({ row, originalIdx }));
-            const filtered = query
-                ? indexedRows.filter(({ row }) =>
-                    normalizeText(row.orderId).includes(query) ||
-                    normalizeText(row.productName).includes(query) ||
-                    normalizeText(row.statusNote).includes(query)
-                )
-                : indexedRows;
+            const filtered = sourceRows
+                .map((row, originalIndex) => ({ row, originalIndex }))
+                .filter(({ row }) => {
+                    if (!searchQuery) return true;
+                    return normalizeText(row.orderId).includes(searchQuery) ||
+                        normalizeText(row.productName).includes(searchQuery) ||
+                        normalizeText(row.statusNote).includes(searchQuery);
+                });
 
-            const totalQty = filtered.reduce((sum, item) => sum + (Number(item.row.qty) || 0), 0);
+            const totalQty = filtered.reduce((s, item) => s + (Number(item.row.qty) || 0), 0);
 
-            if (badge) {
-                badge.textContent = isIgnoredTab ? 'Sheet: Batal & Belum Bayar' : `Sheet: ${activeTabKey || '-'}`;
-                badge.className = isIgnoredTab
+            if (sheetBadge) {
+                sheetBadge.textContent = isIgnoredTab ? 'Sheet: Batal & Belum Bayar' : `Sheet: ${activeTabKey || '-'}`;
+                sheetBadge.className = isIgnoredTab
                     ? 'px-3 py-1 bg-rose-600 text-white text-xs font-bold rounded-lg shadow-sm'
                     : 'px-3 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg shadow-sm';
             }
-            if (stats) {
-                stats.textContent = `${filtered.length} Baris Data | Total Qty: ${totalQty.toLocaleString('id-ID')}`;
+            if (sheetStats) {
+                sheetStats.textContent = `${filtered.length.toLocaleString('id-ID')} Baris Data | Total Qty: ${totalQty.toLocaleString('id-ID')} pcs`;
             }
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Tidak ada baris data yang cocok.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Tidak ada data pada tab ini.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = filtered.map(({ row, originalIdx }, displayIdx) => {
+            tbody.innerHTML = filtered.map(({ row, originalIndex }, idx) => {
                 let badgeClass = 'bg-slate-100 text-slate-600';
                 if (row.sourceType === 'bundle') badgeClass = 'bg-purple-100 text-purple-700';
                 else if (row.sourceType === 'conversion') badgeClass = 'bg-emerald-100 text-emerald-700';
@@ -1526,23 +1817,25 @@
                 else if (row.sourceType === 'ignored') badgeClass = 'bg-rose-100 text-rose-700';
 
                 return `
-                    <tr class="hover:bg-slate-50/80 transition">
-                        <td class="py-3 px-6 text-slate-500 font-medium">${displayIdx + 1}</td>
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-6 text-slate-500 font-medium">${idx + 1}</td>
                         <td class="py-3 px-6 font-mono text-xs sm:text-sm text-slate-700">${escapeHtml(row.orderId)}</td>
-                        <td class="py-3 px-6 font-medium text-slate-900">${escapeHtml(row.productName)}</td>
+                        <td class="py-3 px-6 font-medium text-slate-800">${escapeHtml(row.productName)}</td>
                         <td class="py-3 px-6 text-right font-bold text-slate-900">${(Number(row.qty) || 0).toLocaleString('id-ID')}</td>
                         <td class="py-3 px-6 text-center no-print">
                             <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${badgeClass}">${escapeHtml(row.statusNote || 'Reguler')}</span>
                         </td>
                         <td class="py-3 px-6 text-center no-print">
-                            <div class="flex items-center justify-center gap-1">
-                                <button onclick="openEditRowModal(${originalIdx})" class="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition" title="Edit baris">
-                                    <i class="fa-solid fa-pen-to-square"></i>
-                                </button>
-                                <button onclick="deleteRow(${originalIdx})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus baris">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                            </div>
+                            ${isIgnoredTab ? '<span class="text-xs text-slate-400">-</span>' : `
+                                <div class="flex items-center justify-center gap-1.5">
+                                    <button onclick="openEditRowModal(${originalIndex})" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 transition" title="Edit baris">
+                                        <i class="fa-solid fa-pen text-xs"></i>
+                                    </button>
+                                    <button onclick="deleteRow(${originalIndex})" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 transition" title="Hapus baris">
+                                        <i class="fa-solid fa-trash text-xs"></i>
+                                    </button>
+                                </div>
+                            `}
                         </td>
                     </tr>
                 `;
@@ -1550,98 +1843,177 @@
         }
 
         // ============================================================================
-        // 6. MANAJEMEN MODAL ATURAN (BUNDEL & KONVERSI DUS)
+        // 6. PENYUNTINGAN BARIS MANUAL (TAMBAH / EDIT / HAPUS)
+        // ============================================================================
+
+        function openAddRowModal() {
+            if (!activeTabKey || activeTabKey === '__IGNORED__') {
+                showToast('Pilih tab tanggal pengiriman terlebih dahulu untuk menambah baris.', 'warning');
+                return;
+            }
+            document.getElementById('rowModalTitle').textContent = `Tambah Baris ke Sheet ${activeTabKey}`;
+            document.getElementById('editRowIndex').value = '-1';
+            document.getElementById('editOrderId').value = '';
+            document.getElementById('editProductName').value = '';
+            document.getElementById('editQty').value = '1';
+            document.getElementById('rowEditModal').classList.remove('hidden');
+        }
+
+        function openEditRowModal(rowIndex) {
+            const rows = groupedByDate[activeTabKey] || [];
+            const row = rows[rowIndex];
+            if (!row) return;
+
+            document.getElementById('rowModalTitle').textContent = `Edit Baris (Sheet ${activeTabKey})`;
+            document.getElementById('editRowIndex').value = String(rowIndex);
+            document.getElementById('editOrderId').value = row.orderId;
+            document.getElementById('editProductName').value = row.productName;
+            document.getElementById('editQty').value = String(row.qty);
+            document.getElementById('rowEditModal').classList.remove('hidden');
+        }
+
+        function closeRowModal() {
+            document.getElementById('rowEditModal')?.classList.add('hidden');
+        }
+
+        function saveRowEdit(event) {
+            event.preventDefault();
+            if (!activeTabKey || activeTabKey === '__IGNORED__') return;
+
+            const idx = parseInt(document.getElementById('editRowIndex').value, 10);
+            const orderId = document.getElementById('editOrderId').value.trim();
+            const productName = document.getElementById('editProductName').value.trim();
+            const qty = parseInt(document.getElementById('editQty').value, 10) || 1;
+
+            if (!groupedByDate[activeTabKey]) groupedByDate[activeTabKey] = [];
+
+            if (idx >= 0 && groupedByDate[activeTabKey][idx]) {
+                groupedByDate[activeTabKey][idx].orderId = orderId;
+                groupedByDate[activeTabKey][idx].productName = productName;
+                groupedByDate[activeTabKey][idx].qty = qty;
+                groupedByDate[activeTabKey][idx].statusNote = 'Diedit Manual';
+                groupedByDate[activeTabKey][idx].sourceType = 'manual';
+                showToast('Baris berhasil diperbarui.', 'success');
+            } else {
+                groupedByDate[activeTabKey].push({
+                    orderId,
+                    productName,
+                    qty,
+                    rawProduct: productName,
+                    rawQty: qty,
+                    dateKey: activeTabKey,
+                    sourceFile: 'Manual',
+                    statusNote: 'Tambah Manual',
+                    sourceType: 'manual',
+                    isTransformed: false
+                });
+                showToast('Baris baru berhasil ditambahkan.', 'success');
+            }
+
+            closeRowModal();
+            refreshDashboardUI();
+        }
+
+        function deleteRow(rowIndex) {
+            if (!activeTabKey || activeTabKey === '__IGNORED__') return;
+            const rows = groupedByDate[activeTabKey];
+            if (!rows || !rows[rowIndex]) return;
+
+            rows.splice(rowIndex, 1);
+            refreshDashboardUI();
+            showToast('Baris berhasil dihapus.', 'info');
+        }
+
+        // ============================================================================
+        // 7. MANAJEMEN MODAL ATURAN (BUNDEL & KONVERSI DUS)
         // ============================================================================
 
         function openRulesModal() {
             renderRulesTables();
-            document.getElementById('rulesModal').classList.remove('hidden');
+            document.getElementById('rulesModal')?.classList.remove('hidden');
         }
 
         function closeRulesModal() {
-            document.getElementById('rulesModal').classList.add('hidden');
+            document.getElementById('rulesModal')?.classList.add('hidden');
         }
 
         function applyRulesAndClose() {
             saveRulesToStorage();
             closeRulesModal();
-            if (rawUploadedRows.length > 0) {
-                processOrderRows(rawUploadedRows);
-                showToast('Aturan disimpan dan diterapkan ulang ke laporan.', 'success');
+            if (uploadedFiles.length > 0) {
+                combineAndProcessFiles();
+                showToast('Aturan disimpan dan diterapkan ulang ke seluruh file.', 'success');
             } else {
                 showToast('Aturan berhasil disimpan.', 'success');
             }
         }
 
         function renderRulesTables() {
-            const bundleBody = document.getElementById('bundleRulesTableBody');
-            if (bundleRules.length === 0) {
-                bundleBody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada aturan pemecahan bundel aktif.</td></tr>`;
-            } else {
-                bundleBody.innerHTML = bundleRules.map((rule, idx) => {
-                    const itemsHtml = rule.items.map(it =>
-                        `<div class="py-0.5">&bull; ${escapeHtml(it.name)}</div>`
-                    ).join('');
-                    const multHtml = rule.items.map(it =>
-                        `<div class="py-0.5 font-bold text-purple-700">&times;${it.multiplier}</div>`
-                    ).join('');
-                    return `
+            const bundleTbody = document.getElementById('bundleRulesTableBody');
+            if (bundleTbody) {
+                if (bundleRules.length === 0) {
+                    bundleTbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">Tidak ada aturan pemecahan bundel aktif.</td></tr>`;
+                } else {
+                    bundleTbody.innerHTML = bundleRules.map((rule, idx) => `
                         <tr class="hover:bg-slate-50">
                             <td class="p-3 font-medium text-slate-800 align-top">${escapeHtml(rule.rawMatch)}</td>
-                            <td class="p-3 text-slate-700 align-top">${itemsHtml}</td>
-                            <td class="p-3 text-right align-top">${multHtml}</td>
+                            <td class="p-3 text-slate-700 align-top">
+                                <ul class="list-disc list-inside space-y-0.5">
+                                    ${rule.items.map(it => `<li>${escapeHtml(it.name)}</li>`).join('')}
+                                </ul>
+                            </td>
+                            <td class="p-3 text-right font-semibold text-purple-700 align-top">
+                                ${rule.items.map(it => `<div>×${it.multiplier}</div>`).join('')}
+                            </td>
                             <td class="p-3 text-center align-top">
-                                <button onclick="deleteBundleRule(${idx})" class="text-rose-500 hover:text-rose-700 p-1 rounded hover:bg-rose-50" title="Hapus aturan bundel">
-                                    <i class="fa-solid fa-trash-can"></i>
+                                <button onclick="deleteBundleRule(${idx})" class="text-slate-400 hover:text-rose-600 p-1" title="Hapus aturan bundel">
+                                    <i class="fa-solid fa-trash"></i>
                                 </button>
                             </td>
                         </tr>
-                    `;
-                }).join('');
+                    `).join('');
+                }
             }
 
-            const convBody = document.getElementById('conversionRulesTableBody');
-            if (conversionRules.length === 0) {
-                convBody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada aturan konversi dus.</td></tr>`;
-            } else {
-                convBody.innerHTML = conversionRules.map((rule, idx) => `
-                    <tr class="hover:bg-slate-50">
-                        <td class="p-3 font-medium text-slate-800">${escapeHtml(rule.rawMatch)}</td>
-                        <td class="p-3 text-slate-700">${escapeHtml(rule.newName)}</td>
-                        <td class="p-3 text-right font-bold text-emerald-700">&times;${rule.multiplier}</td>
-                        <td class="p-3 text-center">
-                            <button onclick="deleteConversionRule(${idx})" class="text-rose-500 hover:text-rose-700 p-1 rounded hover:bg-rose-50" title="Hapus aturan">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
-                        </td>
-                    </tr>
-                `).join('');
+            const convTbody = document.getElementById('conversionRulesTableBody');
+            if (convTbody) {
+                if (conversionRules.length === 0) {
+                    convTbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada aturan konversi dus.</td></tr>`;
+                } else {
+                    convTbody.innerHTML = conversionRules.map((rule, idx) => `
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-3 font-medium text-slate-800">${escapeHtml(rule.rawMatch)}</td>
+                            <td class="p-3 text-emerald-700 font-medium">${escapeHtml(rule.newName)}</td>
+                            <td class="p-3 text-right font-bold text-slate-900">×${rule.multiplier}</td>
+                            <td class="p-3 text-center">
+                                <button onclick="deleteConversionRule(${idx})" class="text-slate-400 hover:text-rose-600 p-1" title="Hapus aturan">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
             }
+
+            updateRuleCountBadge();
         }
 
         function addConversionRule(event) {
             event.preventDefault();
-            const oldInput = document.getElementById('newRuleOldName');
-            const newInput = document.getElementById('newRuleNewName');
-            const multInput = document.getElementById('newRuleMultiplier');
+            const oldName = document.getElementById('newRuleOldName').value.trim();
+            const newName = document.getElementById('newRuleNewName').value.trim();
+            const multiplier = parseInt(document.getElementById('newRuleMultiplier').value, 10) || 1;
 
-            const rawMatch = oldInput.value.trim();
-            const newName = newInput.value.trim();
-            const multiplier = parseInt(multInput.value, 10);
+            if (!oldName || !newName) return;
 
-            if (!rawMatch || !newName || isNaN(multiplier) || multiplier < 1) {
-                showToast('Lengkapi seluruh kolom aturan konversi dengan benar.', 'warning');
-                return;
-            }
-
-            conversionRules.push({ rawMatch, newName, multiplier });
+            conversionRules.unshift({ rawMatch: oldName, newName: newName, multiplier: multiplier });
             saveRulesToStorage();
             renderRulesTables();
 
-            oldInput.value = '';
-            newInput.value = '';
-            multInput.value = '10';
-            showToast('Aturan konversi baru berhasil ditambahkan.', 'success');
+            document.getElementById('newRuleOldName').value = '';
+            document.getElementById('newRuleNewName').value = '';
+            document.getElementById('newRuleMultiplier').value = '10';
+            showToast('Aturan konversi baru ditambahkan.', 'success');
         }
 
         function deleteConversionRule(idx) {
@@ -1655,14 +2027,7 @@
             bundleRules.splice(idx, 1);
             saveRulesToStorage();
             renderRulesTables();
-            showToast('Aturan pemecahan bundel dihapus.', 'info');
-        }
-
-        function resetDefaultBundleRules() {
-            bundleRules = JSON.parse(JSON.stringify(DEFAULT_BUNDLE_RULES));
-            saveRulesToStorage();
-            renderRulesTables();
-            showToast('Aturan pemecahan bundel dikembalikan ke bawaan.', 'success');
+            showToast('Aturan bundel dihapus.', 'info');
         }
 
         function resetDefaultRules() {
@@ -1672,99 +2037,21 @@
             showToast('Aturan konversi dikembalikan ke bawaan.', 'success');
         }
 
-        // ============================================================================
-        // 7. PENYUNTINGAN BARIS MANUAL (TAMBAH / EDIT / HAPUS)
-        // ============================================================================
-
-        function openAddRowModal() {
-            if (!activeTabKey) {
-                showToast('Unggah data terlebih dahulu sebelum menambah baris.', 'warning');
-                return;
-            }
-            document.getElementById('rowModalTitle').textContent = 'Tambah Baris Pesanan Manual';
-            document.getElementById('editRowIndex').value = '-1';
-            document.getElementById('editOrderId').value = '';
-            document.getElementById('editProductName').value = '';
-            document.getElementById('editQty').value = '1';
-            document.getElementById('rowEditModal').classList.remove('hidden');
-        }
-
-        function openEditRowModal(idx) {
-            const isIgnoredTab = activeTabKey === '__IGNORED__';
-            const list = isIgnoredTab ? ignoredRows : (groupedByDate[activeTabKey] || []);
-            const row = list[idx];
-            if (!row) return;
-
-            document.getElementById('rowModalTitle').textContent = 'Edit Baris Pesanan';
-            document.getElementById('editRowIndex').value = String(idx);
-            document.getElementById('editOrderId').value = row.orderId;
-            document.getElementById('editProductName').value = row.productName;
-            document.getElementById('editQty').value = row.qty;
-            document.getElementById('rowEditModal').classList.remove('hidden');
-        }
-
-        function closeRowModal() {
-            document.getElementById('rowEditModal').classList.add('hidden');
-        }
-
-        function saveRowEdit(event) {
-            event.preventDefault();
-            const idx = parseInt(document.getElementById('editRowIndex').value, 10);
-            const orderId = document.getElementById('editOrderId').value.trim();
-            const productName = document.getElementById('editProductName').value.trim();
-            const qty = parseInt(document.getElementById('editQty').value, 10);
-
-            if (!orderId || !productName || isNaN(qty) || qty < 1) {
-                showToast('Mohon isi data baris dengan valid.', 'warning');
-                return;
-            }
-
-            const isIgnoredTab = activeTabKey === '__IGNORED__';
-            const list = isIgnoredTab ? ignoredRows : groupedByDate[activeTabKey];
-            if (!list) return;
-
-            if (idx >= 0 && list[idx]) {
-                list[idx].orderId = orderId;
-                list[idx].productName = productName;
-                list[idx].qty = qty;
-                list[idx].statusNote = 'Diedit Manual';
-                list[idx].sourceType = isIgnoredTab ? 'ignored' : 'manual';
-                showToast('Perubahan baris berhasil disimpan.', 'success');
-            } else {
-                list.push({
-                    orderId,
-                    productName,
-                    qty,
-                    rawProduct: productName,
-                    rawQty: qty,
-                    dateKey: isIgnoredTab ? 'Batal' : activeTabKey,
-                    statusNote: 'Ditambah Manual',
-                    sourceType: isIgnoredTab ? 'ignored' : 'manual',
-                    isTransformed: false
-                });
-                showToast('Baris baru berhasil ditambahkan.', 'success');
-            }
-
-            closeRowModal();
-            refreshDashboardUI();
-        }
-
-        function deleteRow(idx) {
-            const isIgnoredTab = activeTabKey === '__IGNORED__';
-            const list = isIgnoredTab ? ignoredRows : groupedByDate[activeTabKey];
-            if (!list || !list[idx]) return;
-
-            list.splice(idx, 1);
-            refreshDashboardUI();
-            showToast('Baris data dihapus dari laporan.', 'info');
+        function resetDefaultBundleRules() {
+            bundleRules = JSON.parse(JSON.stringify(DEFAULT_BUNDLE_RULES));
+            saveRulesToStorage();
+            renderRulesTables();
+            showToast('Aturan bundel dikembalikan ke bawaan.', 'success');
         }
 
         // ============================================================================
-        // 8. EKSPOR EXCEL MULTI-SHEET & SALIN RINGKASAN
+        // 8. EKSPOR EXCEL MULTI-SHEET PROFESIONAL & SALIN RINGKASAN
         // ============================================================================
 
         function sanitizeSheetName(name) {
-            return String(name).replace(/[\\\/\?\*\[\]:]/g, '-').substring(0, 31) || 'Sheet';
+            return String(name || 'Sheet')
+                .replace(/[\\\/\?\*\[\]\:]/g, '-')
+                .slice(0, 31);
         }
 
         function exportMultiSheetExcel() {
@@ -1776,18 +2063,52 @@
 
             try {
                 const wb = XLSX.utils.book_new();
+                const allValid = getAllValidRows();
+                const uniqueOrders = new Set(allValid.map(r => r.orderId).filter(id => id && id !== '-'));
+                const totalAllQty = summaryList.reduce((s, i) => s + i.totalQty, 0);
+                const reportTitle = document.getElementById('reportTitleInput')?.value?.trim() || 'Laporan Analisis Barang Keluar Shopee';
+                const dateBadgeText = document.getElementById('dateRangeBadge')?.textContent || '-';
 
-                // Sheet 1: Rekapitulasi Total
+                // Sheet 1: Ringkasan Eksekutif
+                const execRows = [
+                    ['LAPORAN EKSEKUTIF BARANG KELUAR'],
+                    ['Judul Laporan', reportTitle],
+                    ['Periode Data', dateBadgeText],
+                    ['Jumlah File Sumber', `${uploadedFiles.length} file`],
+                    ['Total Pesanan Valid (Unik)', uniqueOrders.size],
+                    ['Total Kuantitas Bersih (Pcs)', totalAllQty],
+                    ['Produk Terlaris #1', summaryList[0] ? `${summaryList[0].productName} (${summaryList[0].totalQty} pcs)` : '-'],
+                    ['Data Batal / Belum Bayar', ignoredRows.length],
+                    ['Duplikat Lintas File Dibersihkan', dedupedRowCount],
+                    [],
+                    ['RINGKASAN HARIAN (WAKTU PENGIRIMAN)', 'Jumlah Baris', 'Total Qty (Pcs)']
+                ];
+                sortedDateKeys.forEach(dk => {
+                    const dayRows = groupedByDate[dk] || [];
+                    const dayQty = dayRows.reduce((s, r) => s + (Number(r.qty) || 0), 0);
+                    execRows.push([dk, dayRows.length, dayQty]);
+                });
+                if (uploadedFiles.length > 1) {
+                    execRows.push([], ['RINGKASAN PER FILE SUMBER', 'Baris Mentah', 'Total Qty Valid (Pcs)']);
+                    uploadedFiles.forEach(f => {
+                        execRows.push([f.name, f.rows.length, f.totalQty]);
+                    });
+                }
+                const wsExec = XLSX.utils.aoa_to_sheet(execRows);
+                wsExec['!cols'] = [{ wch: 42 }, { wch: 42 }, { wch: 22 }];
+                XLSX.utils.book_append_sheet(wb, wsExec, 'Ringkasan Eksekutif');
+
+                // Sheet 2: Rekapitulasi Total Produk + % Kontribusi
                 const summaryData = summaryList.map((item, idx) => ({
                     'No': idx + 1,
                     'Nama Barang': item.productName,
-                    'Total Qty (Pcs)': item.totalQty
+                    'Total Qty (Pcs)': item.totalQty,
+                    'Kontribusi (%)': totalAllQty > 0 ? Number(((item.totalQty / totalAllQty) * 100).toFixed(2)) : 0
                 }));
-                const totalAllQty = summaryList.reduce((s, i) => s + i.totalQty, 0);
-                summaryData.push({ 'No': '', 'Nama Barang': 'TOTAL KESELURUHAN', 'Total Qty (Pcs)': totalAllQty });
+                summaryData.push({ 'No': '', 'Nama Barang': 'TOTAL KESELURUHAN', 'Total Qty (Pcs)': totalAllQty, 'Kontribusi (%)': 100 });
 
                 const wsSummary = XLSX.utils.json_to_sheet(summaryData);
-                wsSummary['!cols'] = [{ wch: 6 }, { wch: 56 }, { wch: 18 }];
+                wsSummary['!cols'] = [{ wch: 6 }, { wch: 56 }, { wch: 18 }, { wch: 16 }];
                 XLSX.utils.book_append_sheet(wb, wsSummary, 'Rekapitulasi Total');
 
                 // Sheet per Tanggal Pengiriman
@@ -1804,7 +2125,7 @@
                     XLSX.utils.book_append_sheet(wb, ws, sanitizeSheetName(dateKey));
                 });
 
-                // Sheet Khusus Batal & Belum Bayar (jika mode separate)
+                // Sheet Khusus Batal & Belum Bayar
                 if (getIgnoredStatusMode() === 'separate' && ignoredRows.length > 0) {
                     const ignData = ignoredRows.map((r, idx) => ({
                         'No': idx + 1,
@@ -1819,8 +2140,8 @@
                 }
 
                 const baseName = currentFileName ? currentFileName.replace(/\.[^/.]+$/, '') : 'Laporan_Pesanan';
-                XLSX.writeFile(wb, `${baseName}_Olahan_MultiSheet.xlsx`);
-                showToast('File Excel Multi-Sheet berhasil diunduh.', 'success');
+                XLSX.writeFile(wb, `${baseName}_Presentasi_MultiSheet.xlsx`);
+                showToast('File Excel Presentasi Multi-Sheet berhasil diunduh.', 'success');
             } catch (err) {
                 console.error(err);
                 showToast('Gagal mengekspor file Excel.', 'error');
@@ -1835,12 +2156,18 @@
             }
 
             const totalQty = summaryList.reduce((s, i) => s + i.totalQty, 0);
+            const title = document.getElementById('reportTitleInput')?.value?.trim() || 'REKAPITULASI TOTAL BARANG KELUAR';
+            const period = document.getElementById('dateRangeBadge')?.textContent || '';
             const lines = [
-                'REKAPITULASI TOTAL BARANG KELUAR',
-                '================================',
-                ...summaryList.map((item, idx) => `${idx + 1}. ${item.productName} : ${item.totalQty} pcs`),
-                '================================',
-                `TOTAL KESELURUHAN: ${totalQty} pcs`
+                title.toUpperCase(),
+                period ? `${period} (${uploadedFiles.length} file sumber)` : `${uploadedFiles.length} file sumber`,
+                '==========================================',
+                ...summaryList.map((item, idx) => {
+                    const pct = totalQty > 0 ? ((item.totalQty / totalQty) * 100).toFixed(1) : '0.0';
+                    return `${idx + 1}. ${item.productName} : ${item.totalQty.toLocaleString('id-ID')} pcs (${pct}%)`;
+                }),
+                '==========================================',
+                `TOTAL KESELURUHAN: ${totalQty.toLocaleString('id-ID')} pcs`
             ];
 
             const textArea = document.createElement('textarea');
@@ -1851,7 +2178,7 @@
             textArea.select();
             try {
                 document.execCommand('copy');
-                showToast('Ringkasan berhasil disalin ke clipboard.', 'success');
+                showToast('Ringkasan eksekutif berhasil disalin ke clipboard.', 'success');
             } catch (e) {
                 showToast('Gagal menyalin ringkasan.', 'error');
             }
@@ -1859,28 +2186,37 @@
         }
 
         // ============================================================================
-        // 9. DATA CONTOH SIMULASI & INISIALISASI
+        // 9. DATA CONTOH SIMULASI MULTI-FILE & INISIALISASI
         // ============================================================================
 
         function loadDemoData() {
-            const sampleRows = [
+            const file1Rows = [
                 { "No. Pesanan": "261130A001XYZ", "Status Pesanan": "Selesai", "Waktu Pesanan Dibuat": "2026-11-30 09:15:00", "Waktu Pengiriman Diatur": "2026-11-30 11:00:00", "Nama Produk": "Bundel Kurma Akram Hemat (khalas 200&golden200&snack 21)", "Nama Variasi": "", "Jumlah": 2 },
                 { "No. Pesanan": "261130B002HMP", "Status Pesanan": "Selesai", "Waktu Pesanan Dibuat": "2026-11-30 10:20:00", "Waktu Pengiriman Diatur": "2026-11-30 13:00:00", "Nama Produk": "Paket Hampers Ramadhan (Khenaizi 500g, Khalas & Golden Date 200 g)", "Nama Variasi": "", "Jumlah": 3 },
                 { "No. Pesanan": "261130C990BAT", "Status Pesanan": "Dibatalkan", "Waktu Pesanan Dibuat": "2026-11-30 13:10:00", "Waktu Pengiriman Diatur": "", "Nama Produk": "Kurma Date Crown Khalas Thermo 250 gr - 1 Dus (isi 40 pcs)", "Nama Variasi": "", "Jumlah": 5 },
-                { "No. Pesanan": "261201D004MAZ", "Status Pesanan": "Selesai", "Waktu Pesanan Dibuat": "2026-12-01 08:30:00", "Waktu Pengiriman Diatur": "2026-12-01 10:15:00", "Nama Produk": "Kurma Akram Bam Mazafati 550g x 12 (1 dus)", "Nama Variasi": "", "Jumlah": 2 },
-                { "No. Pesanan": "261201E005SNK", "Status Pesanan": "Selesai", "Waktu Pesanan Dibuat": "2026-12-01 11:00:00", "Waktu Pengiriman Diatur": "2026-12-01 14:00:00", "Nama Produk": "Kurma Akram Whole Dates Snack Pack", "Nama Variasi": "", "Jumlah": 10 },
-                { "No. Pesanan": "261201F006SN3", "Status Pesanan": "Selesai", "Waktu Pesanan Dibuat": "2026-12-01 12:45:00", "Waktu Pengiriman Diatur": "2026-12-01 15:30:00", "Nama Produk": "Kurma Akram Whole Dates Snack Pack isi 3", "Nama Variasi": "Beli 5 pcs", "Jumlah": 2 }
+                { "No. Pesanan": "261130G007DUS", "Status Pesanan": "Selesai", "Waktu Pesanan Dibuat": "2026-11-30 14:15:00", "Waktu Pengiriman Diatur": "2026-11-30 16:00:00", "Nama Produk": "Kurma Date Crown Khenaizi 500 gr BOX - 1 Dus", "Nama Variasi": "", "Jumlah": 1 }
             ];
 
-            currentFileName = 'Data_Contoh_Simulasi.xlsx';
-            rawUploadedRows = sampleRows;
-            processOrderRows(sampleRows);
-            showToast('Data contoh simulasi berhasil dimuat.', 'success');
+            const file2Rows = [
+                { "No. Pesanan": "261201D004MAZ", "Status Pesanan": "Selesai", "Waktu Pesanan Dibuat": "2026-12-01 08:30:00", "Waktu Pengiriman Diatur": "2026-12-01 10:15:00", "Nama Produk": "Kurma Akram Bam Mazafati 550g x 12 (1 dus)", "Nama Variasi": "", "Jumlah": 2 },
+                { "No. Pesanan": "261201E005SNK", "Status Pesanan": "Selesai", "Waktu Pesanan Dibuat": "2026-12-01 11:00:00", "Waktu Pengiriman Diatur": "2026-12-01 14:00:00", "Nama Produk": "Kurma Akram Whole Dates Snack Pack", "Nama Variasi": "", "Jumlah": 10 },
+                { "No. Pesanan": "261201F006SN3", "Status Pesanan": "Selesai", "Waktu Pesanan Dibuat": "2026-12-01 12:45:00", "Waktu Pengiriman Diatur": "2026-12-01 15:30:00", "Nama Produk": "Kurma Akram Whole Dates Snack Pack isi 3", "Nama Variasi": "Beli 5 pcs", "Jumlah": 2 },
+                { "No. Pesanan": "261202H008LUL", "Status Pesanan": "Selesai", "Waktu Pesanan Dibuat": "2026-12-02 09:00:00", "Waktu Pengiriman Diatur": "2026-12-02 11:30:00", "Nama Produk": "Kurma Date Crown Lulu 500 gr BOX - 1 Dus", "Nama Variasi": "", "Jumlah": 2 }
+            ];
+
+            uploadedFiles = [
+                { id: 'demo_1', name: 'Order.all.20261130_Shopee.xlsx', rows: file1Rows, mapping: detectColumnMapping(file1Rows), validRowCount: 0, totalQty: 0 },
+                { id: 'demo_2', name: 'Order.all.20261201_20261202_Shopee.xlsx', rows: file2Rows, mapping: detectColumnMapping(file2Rows), validRowCount: 0, totalQty: 0 }
+            ];
+
+            combineAndProcessFiles();
+            showToast('Simulasi multi-file (2 file All Order Shopee) berhasil dimuat.', 'success');
         }
 
         document.addEventListener('DOMContentLoaded', () => {
             loadSavedRules();
             setupUploadHandlers();
+            renderRulesTables();
         });
     </script>
 </body>
