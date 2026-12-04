@@ -572,12 +572,52 @@
 
                 <!-- Aturan Pemecahan Bundel -->
                 <div>
-                    <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center justify-between mb-2.5">
                         <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Pemecahan Paket Bundling</h4>
                         <button onclick="resetDefaultBundleRules()" class="text-xs text-zinc-500 hover:text-zinc-900 underline underline-offset-2">
                             Reset Bundel Bawaan
                         </button>
                     </div>
+
+                    <!-- Form Tambah / Edit Aturan Bundling -->
+                    <form id="bundleRuleForm" onsubmit="saveBundleRule(event)" class="bg-zinc-50 p-3.5 rounded-lg border border-zinc-200 mb-3 space-y-3 transition-colors">
+                        <input type="hidden" id="editBundleIndex" value="-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="bundleFormModeTitle" class="text-xs font-semibold text-zinc-900">Tambah Aturan Bundling Baru</span>
+                            <button type="button" id="cancelBundleEditBtn" onclick="resetBundleForm()" class="hidden text-[11px] font-medium text-zinc-500 hover:text-zinc-900 px-2 py-0.5 rounded bg-white border border-zinc-200 transition">
+                                Batal Edit
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                            <div class="sm:col-span-8">
+                                <label class="block text-[11px] font-medium text-zinc-600 mb-1">Nama Produk Bundling Awal (sesuai Excel)</label>
+                                <input type="text" id="bundleRawMatchInput" required placeholder="Contoh: Paket Bundel Hemat Kurma A + B" class="w-full px-3 py-1.5 text-xs bg-white border border-zinc-300 rounded-md focus:outline-none focus:border-zinc-900">
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-[11px] font-medium text-zinc-600 mb-1">Label Status (Opsional)</label>
+                                <input type="text" id="bundleTagInput" placeholder="Otomatis: Pecah Bundel (N Item)" class="w-full px-3 py-1.5 text-xs bg-white border border-zinc-300 rounded-md focus:outline-none focus:border-zinc-900">
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-[11px] font-medium text-zinc-600">Daftar Barang Pecahan &amp; Pengali Qty</label>
+                                <button type="button" onclick="addBundleItemInputRow()" class="text-[11px] font-medium text-zinc-700 hover:text-zinc-950 bg-white hover:bg-zinc-100 border border-zinc-200 px-2 py-1 rounded-md transition flex items-center gap-1">
+                                    <i class="fa-solid fa-plus text-[10px]"></i> Tambah Item Pecahan
+                                </button>
+                            </div>
+                            <div id="bundleItemsInputContainer" class="space-y-1.5"></div>
+                        </div>
+
+                        <div class="flex justify-end pt-1">
+                            <button type="submit" id="saveBundleSubmitBtn" class="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold rounded-md transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus text-[10px]"></i>
+                                <span>Simpan Bundel Baru</span>
+                            </button>
+                        </div>
+                    </form>
+
                     <div class="border border-zinc-200 rounded-lg overflow-hidden">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead class="bg-zinc-50 border-b border-zinc-200">
@@ -585,7 +625,7 @@
                                     <th class="p-3 font-semibold text-zinc-600">Nama Produk Awal</th>
                                     <th class="p-3 font-semibold text-zinc-600">Dipecah Menjadi</th>
                                     <th class="p-3 font-semibold text-zinc-600 text-right w-24">Pengali</th>
-                                    <th class="p-3 font-semibold text-zinc-600 text-center w-16">Hapus</th>
+                                    <th class="p-3 font-semibold text-zinc-600 text-center w-20">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="bundleRulesTableBody" class="divide-y divide-zinc-100"></tbody>
@@ -2188,6 +2228,10 @@
 
         function openRulesModal() {
             renderRulesTables();
+            const container = document.getElementById('bundleItemsInputContainer');
+            if (container && container.children.length === 0) {
+                resetBundleForm();
+            }
             document.getElementById('rulesModal')?.classList.remove('hidden');
         }
 
@@ -2206,6 +2250,146 @@
             }
         }
 
+        function addBundleItemInputRow(name = '', multiplier = 1) {
+            const container = document.getElementById('bundleItemsInputContainer');
+            if (!container) return;
+
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'bundle-item-row grid grid-cols-12 gap-2 items-center';
+            rowDiv.innerHTML = `
+                <div class="col-span-8 sm:col-span-9">
+                    <input type="text" class="bundle-item-name w-full px-3 py-1.5 text-xs bg-white border border-zinc-300 rounded-md focus:outline-none focus:border-zinc-900" placeholder="Nama barang pengganti..." value="${escapeHtml(name)}" required>
+                </div>
+                <div class="col-span-3 sm:col-span-2">
+                    <input type="number" min="1" class="bundle-item-mult w-full px-2.5 py-1.5 text-xs bg-white border border-zinc-300 rounded-md font-mono focus:outline-none focus:border-zinc-900" value="${Number(multiplier) || 1}" title="Pengali Qty" required>
+                </div>
+                <div class="col-span-1 flex justify-end">
+                    <button type="button" onclick="removeBundleItemInputRow(this)" class="w-7 h-7 rounded-md hover:bg-rose-50 text-zinc-400 hover:text-rose-600 flex items-center justify-center transition" title="Hapus baris item">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(rowDiv);
+        }
+
+        function removeBundleItemInputRow(btn) {
+            const container = document.getElementById('bundleItemsInputContainer');
+            if (!container) return;
+            if (container.querySelectorAll('.bundle-item-row').length <= 1) {
+                showToast('Minimal harus ada 1 barang pecahan dalam paket bundling.', 'warning');
+                return;
+            }
+            btn.closest('.bundle-item-row')?.remove();
+        }
+
+        function resetBundleForm() {
+            const form = document.getElementById('bundleRuleForm');
+            const editIdxInput = document.getElementById('editBundleIndex');
+            const titleEl = document.getElementById('bundleFormModeTitle');
+            const cancelBtn = document.getElementById('cancelBundleEditBtn');
+            const submitBtn = document.getElementById('saveBundleSubmitBtn');
+            const rawInput = document.getElementById('bundleRawMatchInput');
+            const tagInput = document.getElementById('bundleTagInput');
+            const container = document.getElementById('bundleItemsInputContainer');
+
+            if (editIdxInput) editIdxInput.value = '-1';
+            if (rawInput) rawInput.value = '';
+            if (tagInput) tagInput.value = '';
+            if (titleEl) titleEl.textContent = 'Tambah Aturan Bundling Baru';
+            if (cancelBtn) cancelBtn.classList.add('hidden');
+            if (submitBtn) {
+                submitBtn.innerHTML = `<i class="fa-solid fa-plus text-[10px]"></i><span>Simpan Bundel Baru</span>`;
+            }
+            if (form) {
+                form.classList.remove('border-zinc-900', 'bg-white');
+                form.classList.add('border-zinc-200', 'bg-zinc-50');
+            }
+            if (container) {
+                container.innerHTML = '';
+                addBundleItemInputRow('', 1);
+                addBundleItemInputRow('', 1);
+            }
+        }
+
+        function editBundleRule(idx) {
+            const rule = bundleRules[idx];
+            if (!rule) return;
+
+            const form = document.getElementById('bundleRuleForm');
+            const editIdxInput = document.getElementById('editBundleIndex');
+            const titleEl = document.getElementById('bundleFormModeTitle');
+            const cancelBtn = document.getElementById('cancelBundleEditBtn');
+            const submitBtn = document.getElementById('saveBundleSubmitBtn');
+            const rawInput = document.getElementById('bundleRawMatchInput');
+            const tagInput = document.getElementById('bundleTagInput');
+            const container = document.getElementById('bundleItemsInputContainer');
+
+            if (editIdxInput) editIdxInput.value = String(idx);
+            if (rawInput) rawInput.value = rule.rawMatch || '';
+            if (tagInput) tagInput.value = rule.tag || '';
+            if (titleEl) titleEl.textContent = `Edit Aturan Bundling #${idx + 1}`;
+            if (cancelBtn) cancelBtn.classList.remove('hidden');
+            if (submitBtn) {
+                submitBtn.innerHTML = `<i class="fa-solid fa-check text-[10px]"></i><span>Simpan Perubahan Bundel</span>`;
+            }
+            if (form) {
+                form.classList.remove('border-zinc-200', 'bg-zinc-50');
+                form.classList.add('border-zinc-900', 'bg-white');
+                form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            if (container) {
+                container.innerHTML = '';
+                (rule.items || []).forEach(it => addBundleItemInputRow(it.name, it.multiplier));
+                if (container.children.length === 0) addBundleItemInputRow('', 1);
+            }
+            if (rawInput) rawInput.focus();
+        }
+
+        function saveBundleRule(event) {
+            event.preventDefault();
+            const editIdx = parseInt(document.getElementById('editBundleIndex')?.value ?? '-1', 10);
+            const rawMatch = (document.getElementById('bundleRawMatchInput')?.value || '').trim();
+            const customTag = (document.getElementById('bundleTagInput')?.value || '').trim();
+            const itemRows = document.querySelectorAll('#bundleItemsInputContainer .bundle-item-row');
+
+            if (!rawMatch) {
+                showToast('Nama produk bundling awal wajib diisi.', 'warning');
+                return;
+            }
+
+            const items = [];
+            itemRows.forEach(rowEl => {
+                const name = (rowEl.querySelector('.bundle-item-name')?.value || '').trim();
+                const mult = parseInt(rowEl.querySelector('.bundle-item-mult')?.value || '1', 10);
+                if (name) {
+                    items.push({ name, multiplier: (!isNaN(mult) && mult > 0) ? mult : 1 });
+                }
+            });
+
+            if (items.length === 0) {
+                showToast('Tambahkan minimal 1 barang pecahan yang valid.', 'warning');
+                return;
+            }
+
+            const newRule = {
+                rawMatch,
+                tag: customTag || `Pecah Bundel (${items.length} Item)`,
+                items
+            };
+
+            if (editIdx >= 0 && bundleRules[editIdx]) {
+                bundleRules[editIdx] = newRule;
+                showToast('Aturan bundling berhasil diperbarui.', 'success');
+            } else {
+                bundleRules.unshift(newRule);
+                showToast('Aturan bundling baru berhasil ditambahkan.', 'success');
+            }
+
+            saveRulesToStorage();
+            renderRulesTables();
+            resetBundleForm();
+        }
+
         function renderRulesTables() {
             const bundleTbody = document.getElementById('bundleRulesTableBody');
             if (bundleTbody) {
@@ -2214,7 +2398,10 @@
                 } else {
                     bundleTbody.innerHTML = bundleRules.map((rule, idx) => `
                         <tr class="hover:bg-zinc-50">
-                            <td class="p-3 font-medium text-zinc-900 align-top">${escapeHtml(rule.rawMatch)}</td>
+                            <td class="p-3 align-top">
+                                <div class="font-medium text-zinc-900">${escapeHtml(rule.rawMatch)}</div>
+                                ${rule.tag ? `<div class="text-[11px] text-zinc-500 mt-0.5">${escapeHtml(rule.tag)}</div>` : ''}
+                            </td>
                             <td class="p-3 text-zinc-700 align-top">
                                 <ul class="list-disc list-inside space-y-0.5">
                                     ${rule.items.map(it => `<li>${escapeHtml(it.name)}</li>`).join('')}
@@ -2224,9 +2411,14 @@
                                 ${rule.items.map(it => `<div>×${it.multiplier}</div>`).join('')}
                             </td>
                             <td class="p-3 text-center align-top">
-                                <button onclick="deleteBundleRule(${idx})" class="text-zinc-400 hover:text-rose-600 p-1 transition" title="Hapus aturan bundel">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
+                                <div class="flex items-center justify-center gap-1">
+                                    <button onclick="editBundleRule(${idx})" class="w-7 h-7 rounded-md hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900 transition" title="Edit aturan bundel">
+                                        <i class="fa-solid fa-pen text-[11px]"></i>
+                                    </button>
+                                    <button onclick="deleteBundleRule(${idx})" class="w-7 h-7 rounded-md hover:bg-rose-50 text-zinc-400 hover:text-rose-600 transition" title="Hapus aturan bundel">
+                                        <i class="fa-solid fa-trash text-[11px]"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     `).join('');
@@ -2282,7 +2474,11 @@
         }
 
         function deleteBundleRule(idx) {
+            const currentEditIdx = parseInt(document.getElementById('editBundleIndex')?.value ?? '-1', 10);
             bundleRules.splice(idx, 1);
+            if (currentEditIdx === idx || currentEditIdx >= bundleRules.length) {
+                resetBundleForm();
+            }
             saveRulesToStorage();
             renderRulesTables();
             showToast('Aturan bundel dihapus.', 'info');
@@ -2299,6 +2495,7 @@
             bundleRules = JSON.parse(JSON.stringify(DEFAULT_BUNDLE_RULES));
             saveRulesToStorage();
             renderRulesTables();
+            resetBundleForm();
             showToast('Aturan bundel dikembalikan ke bawaan.', 'success');
         }
 
@@ -3055,6 +3252,7 @@
             loadSavedRules();
             setupUploadHandlers();
             renderRulesTables();
+            resetBundleForm();
 
             document.addEventListener('click', (e) => {
                 const wrapper = document.getElementById('exportDropdownWrapper');
